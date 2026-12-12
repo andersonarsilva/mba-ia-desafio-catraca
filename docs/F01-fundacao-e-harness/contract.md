@@ -7,7 +7,7 @@
 Estas condições descrevem o ambiente em que os itens deste contrato são exercitados. Produzi-las faz parte da entrega da feature, junto com a implementação: um contrato cujos pré-requisitos ainda não existem não está reprovado, está em construção. Depois de entregue, qualquer condição ausente interrompe a execução dos itens até ser restaurada.
 
 **Runtime services:**
-- Docker Engine com Docker Compose v2, Git e Node.js 22 LTS disponíveis no host. Nenhum outro runtime ou binário é exigido no host. Used by: todos os itens.
+- Docker Engine com Docker Compose v2, Git e Node.js LTS (versão 22 ou superior) disponíveis no host. Nenhum outro runtime ou binário é exigido no host. Used by: todos os itens.
 - A aplicação e o banco são iniciados exclusivamente por `./scripts/up.sh`. A aplicação fica acessível em `http://localhost:3000` (`$WEB` = `$API`) quando executada em uma branch que não segue o padrão `feat/F<NN>-*`. Used by: CLI-UP-01, CLI-UP-02, CLI-UP-03, CLI-UP-04, CLI-SEED-01, CLI-CONFIG-01, API-HEALTH-01, API-HEALTH-02, UI-HOME-01.
 - Um navegador controlável por `playwright-cli` está disponível. Used by: UI-HOME-01.
 
@@ -150,12 +150,12 @@ Cada gate precisa passar para que a feature seja considerada pronta.
   - ao final, `docker ps` não lista o container `db-test`
 
 #### `CLI-GATES-02` — teste quebrado reprova os gates
-- given: um arquivo temporário `__tests__/zz-temporary-failure.test.ts` com um único teste que falha (`expect(1).toBe(2)`)
-- when: `./scripts/gates.sh`
+- given: um clone descartável da branch avaliada, em um diretório temporário fora do repositório, ao qual foi adicionado o arquivo `__tests__/zz-temporary-failure.test.ts` com um único teste que falha (`expect(1).toBe(2)`)
+- when: `./scripts/gates.sh` executado na raiz desse clone
 - then:
   - código de saída diferente de 0
   - a saída do Jest aponta a falha em `zz-temporary-failure.test.ts`
-- notes: remover o arquivo temporário logo depois; a árvore de trabalho deve voltar a ficar limpa.
+- notes: o repositório avaliado não é modificado; ao final, o ambiente do clone é derrubado (`./scripts/down.sh` no clone) e o diretório temporário é descartado.
 
 ## UI
 

@@ -82,7 +82,7 @@ graph TD
 | Checagens de artefatos nos gates | `check-traceability` e `check-state` em modo normal; `./scripts/gates.sh --final` ativa `--strict` e `--final` | Sempre estrito | Os gates passam durante a construção wave a wave; o modo final cobra a entrega completa |
 
 **Assumptions (decisões tomadas sem pergunta explícita):**
-- Versões: Node.js 22 LTS na imagem (`node:22-alpine`), Next.js, Prisma e Jest nas versões estáveis mais recentes no momento da implementação, fixadas no `package-lock.json`.
+- Versões: Node.js 22 LTS na imagem (`node:22-alpine`); no host, qualquer Node.js LTS a partir do 22 (o brief exige apenas "Node.js LTS"); Next.js, Prisma e Jest nas versões estáveis mais recentes no momento da implementação, fixadas no `package-lock.json`.
 - Gerenciador de pacotes: npm, com `package-lock.json` versionado.
 - IDs de usuário: `cuid` gerado pelo Prisma. Os prefixos `evt_` e `tkt_` são responsabilidade de F03 e F04.
 - Fuso: `TZ=America/Sao_Paulo` no container da app e datas armazenadas em UTC (`timestamptz`).

@@ -1,7 +1,7 @@
 # Implementation Plan: Fundação e harness
 
 **Prerequisites:**
-- Docker com Docker Compose v2, Git e Node.js 22 LTS no host
+- Docker com Docker Compose v2, Git e Node.js LTS (22 ou superior) no host
 - Nenhuma variável de ambiente obrigatória; os defaults de desenvolvimento ficam no `docker-compose.yml` e em `src/config/env.ts`
 - Branch de trabalho criada a partir de `develop`
 
