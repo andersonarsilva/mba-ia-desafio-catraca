@@ -70,12 +70,12 @@
         "F03",
         "F04"
       ],
-      "status": "done",
+      "status": "fail",
       "cycles": 0,
-      "failure_reason": null,
-      "report_path": "docs/F05-vitrine-e-meus-ingressos/eval-report-2026-12-12T19-36-28Z.md",
+      "failure_reason": "evaluator aborted at step 4: isolated runtime DB not established; no items exercised",
+      "report_path": "docs/F05-vitrine-e-meus-ingressos/eval-report-2026-12-12T21-10-00Z.md",
       "started_at": "2026-12-12T19:22:25Z",
-      "updated_at": "2026-12-12T19:48:58Z",
+      "updated_at": "2026-12-12T21:09:58.742Z",
       "completed_at": "2026-12-12T19:48:58Z"
     },
     "F06": {
