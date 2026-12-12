@@ -71,6 +71,9 @@ Hard rules:
 - When an item needs scratch files (failing tests, clean clones), create them only in a
   temporary directory OUTSIDE the repository (e.g. a disposable clone under mktemp -d).
 - Every item verdict needs evidence (command + output, HTTP response, SQL result or screenshot path).
+- Exercise every bullet of every item, including follow-up steps inside a bullet. MANUAL is reserved
+  for items whose notes say "subjective; manual review only"; a step you did not run is not MANUAL —
+  run it before writing the report.
 
 When done, reply ONLY with the fenced JSON block described in the evaluator skill
 (status, report_path, items{passed,failed,blocked,manual,skipped}, acs{verified,failed,undetermined,total}, abort_reason).
