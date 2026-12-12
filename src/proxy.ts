@@ -3,6 +3,11 @@ import { FLASH_COOKIE, FLASH_HEADER } from "@/server/auth/form-flash";
 import { REQUEST_PATH_HEADER } from "@/server/auth/request-path";
 
 const FORM_PAGES = new Set(["/login", "/signup"]);
+const EVENT_FORM_PAGE = /^\/organizer\/events\/[^/]+$/;
+
+function isFormPage(pathname: string): boolean {
+  return FORM_PAGES.has(pathname) || EVENT_FORM_PAGE.test(pathname);
+}
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -10,7 +15,7 @@ export function proxy(request: NextRequest) {
   requestHeaders.set(REQUEST_PATH_HEADER, pathname);
   requestHeaders.delete(FLASH_HEADER);
 
-  const flash = FORM_PAGES.has(pathname) ? request.cookies.get(FLASH_COOKIE)?.value : undefined;
+  const flash = isFormPage(pathname) ? request.cookies.get(FLASH_COOKIE)?.value : undefined;
   if (flash) requestHeaders.set(FLASH_HEADER, flash);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });

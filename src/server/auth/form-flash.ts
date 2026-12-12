@@ -8,11 +8,12 @@ export const FLASH_HEADER = "x-catraca-flash";
 const flashSchema = z.object({
   errors: z.record(z.string(), z.string()),
   values: z.record(z.string(), z.string()).default({}),
+  notice: z.string().optional(),
 });
 
 export type FormFlash = z.infer<typeof flashSchema>;
 
-export function encodeFlash(flash: FormFlash): string {
+export function encodeFlash(flash: z.input<typeof flashSchema>): string {
   return Buffer.from(JSON.stringify(flash), "utf8").toString("base64url");
 }
 

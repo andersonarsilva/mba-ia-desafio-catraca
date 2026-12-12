@@ -1,13 +1,14 @@
 interface FormFieldProps {
   name: string;
   label: string;
-  type: "text" | "email" | "password";
+  type: "text" | "email" | "password" | "datetime-local";
   autoComplete: string;
+  inputMode?: "numeric" | "decimal";
   defaultValue?: string;
   error?: string;
 }
 
-export function FormField({ name, label, type, autoComplete, defaultValue, error }: FormFieldProps) {
+export function FormField({ name, label, type, autoComplete, inputMode, defaultValue, error }: FormFieldProps) {
   const errorId = `${name}-error`;
   return (
     <div className="field">
@@ -17,6 +18,7 @@ export function FormField({ name, label, type, autoComplete, defaultValue, error
         name={name}
         type={type}
         autoComplete={autoComplete}
+        inputMode={inputMode}
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}

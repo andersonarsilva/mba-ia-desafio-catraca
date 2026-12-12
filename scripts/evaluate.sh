@@ -4,7 +4,7 @@
 # screenshots and the feature's prd_progress.json entry) in a dedicated commit.
 #
 # Usage: ./scripts/evaluate.sh docs/F03-organizer-events [--no-commit]
-# Env:   EVAL_MODEL (default: model from ~/.codex/config.toml)
+# Env:   EVAL_MODEL (default gpt-6-luna), EVAL_EFFORT (default medium)
 # Stdout (last line): JSON {status, report_path, commit, items, acs, abort_reason}
 set -euo pipefail
 
@@ -30,9 +30,10 @@ FEATURE_ID="$(basename "$FEATURE_DIR" | cut -d- -f1)"
 EVAL_COMMIT="$(git rev-parse HEAD)"
 EVAL_BRANCH="$(git branch --show-current)"
 EVAL_TOOL="Codex CLI $(codex --version 2>/dev/null | awk '{print $NF}')"
-DEFAULT_MODEL="$(sed -nE 's/^model *= *"([^"]+)".*/\1/p' "$HOME/.codex/config.toml" 2>/dev/null | head -n1)"
-EVAL_MODEL="${EVAL_MODEL:-$DEFAULT_MODEL}"
-[ -n "$EVAL_MODEL" ] || die "set EVAL_MODEL or a default model in ~/.codex/config.toml"
+# Pinned so every report is produced by the same evaluator, regardless of ~/.codex/config.toml.
+EVAL_MODEL="${EVAL_MODEL:-gpt-6-luna}"
+EVAL_EFFORT="${EVAL_EFFORT:-medium}"
+EVAL_MODEL_LABEL="${EVAL_MODEL} (reasoning: ${EVAL_EFFORT})"
 
 ENV_NOTE="the defaults documented in the contract apply"
 if [ -f "$ROOT/scripts/lib/resolve-env.sh" ]; then
@@ -56,7 +57,7 @@ ${FEATURE_DIR}
 Mandatory report header values (write them verbatim into the report header):
 - Commit avaliado: ${EVAL_COMMIT} (branch ${EVAL_BRANCH})
 - Ferramenta: ${EVAL_TOOL}
-- Modelo: ${EVAL_MODEL}
+- Modelo: ${EVAL_MODEL_LABEL}
 - Sessão: fresh codex exec session (id in the Session line; read it from your environment if available, otherwise write "codex exec — ver mensagem do commit")
 
 Effective environment on this branch (from scripts/lib/resolve-env.sh): ${ENV_NOTE}.
@@ -71,17 +72,21 @@ Hard rules:
 - When an item needs scratch files (failing tests, clean clones), create them only in a
   temporary directory OUTSIDE the repository (e.g. a disposable clone under mktemp -d).
 - Every item verdict needs evidence (command + output, HTTP response, SQL result or screenshot path).
+- Exercise every bullet of every item, including follow-up steps inside a bullet. MANUAL is reserved
+  for items whose notes say "subjective; manual review only"; a step you did not run is not MANUAL —
+  run it before writing the report.
 
 When done, reply ONLY with the fenced JSON block described in the evaluator skill
 (status, report_path, items{passed,failed,blocked,manual,skipped}, acs{verified,failed,undetermined,total}, abort_reason).
 EOF
 )"
 
-log "feature=${FEATURE_ID} commit=${EVAL_COMMIT} tool='${EVAL_TOOL}' model=${EVAL_MODEL}"
+log "feature=${FEATURE_ID} commit=${EVAL_COMMIT} tool='${EVAL_TOOL}' model='${EVAL_MODEL_LABEL}'"
 # The evaluator drives Docker, the browser and the network, which the Codex sandbox blocks;
 # the post-run diff check below is what enforces the read-only contract instead.
 codex exec \
     --model "$EVAL_MODEL" \
+    -c "model_reasoning_effort=\"${EVAL_EFFORT}\"" \
     --dangerously-bypass-approvals-and-sandbox \
     --json \
     --output-last-message "$LAST_MESSAGE" \
@@ -124,7 +129,7 @@ Technical-Details:
 - ${REPORT}: relatório da avaliação
 - docs/prd_progress.json: estado da feature ${FEATURE_ID}
 - commit avaliado: ${EVAL_COMMIT}
-- ferramenta: ${EVAL_TOOL}; modelo: ${EVAL_MODEL}
+- ferramenta: ${EVAL_TOOL}; modelo: ${EVAL_MODEL_LABEL}
 - sessão: ${SESSION_ID:-desconhecida}
 MSG
     log "committed $(git rev-parse --short HEAD) with ${REPORT}"
