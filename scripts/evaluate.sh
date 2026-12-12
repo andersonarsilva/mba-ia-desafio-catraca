@@ -100,7 +100,7 @@ codex exec \
     --json \
     --output-last-message "$LAST_MESSAGE" \
     -C "$ROOT" \
-    "$PROMPT" > "$EVENTS"
+    "$PROMPT" < /dev/null > "$EVENTS"
 
 SESSION_ID="$(grep -oE '"(thread_id|session_id)":"[^"]+"' "$EVENTS" | head -n1 | cut -d'"' -f4 || true)"
 
