@@ -10,7 +10,11 @@ export type UpdateEventResult =
   | { outcome: "cancelled" }
   | { outcome: "capacity-below-occupied"; occupied: number };
 
-export type PublishEventResult = { outcome: "published"; event: Event } | { outcome: "not-found" } | { outcome: "not-draft" };
+export type PublishEventResult =
+  | { outcome: "published"; event: Event }
+  | { outcome: "not-found" }
+  | { outcome: "not-draft" }
+  | { outcome: "cancelled" };
 
 export async function listEventsByOrganizer(organizerId: string, db: PrismaClient = getDb()): Promise<Event[]> {
   return db.event.findMany({ where: { organizerId }, orderBy: [{ startsAt: "asc" }, { createdAt: "asc" }] });
@@ -54,5 +58,6 @@ export async function publishEvent(organizerId: string, eventId: string, db: Pri
   });
   const event = await findOwnedEvent(organizerId, eventId, db);
   if (!event) return { outcome: "not-found" };
-  return count === 1 ? { outcome: "published", event } : { outcome: "not-draft" };
+  if (count === 1) return { outcome: "published", event };
+  return event.status === "cancelled" ? { outcome: "cancelled" } : { outcome: "not-draft" };
 }

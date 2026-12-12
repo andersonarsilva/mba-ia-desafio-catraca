@@ -19,6 +19,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return eventNotFound();
     case "not-draft":
       return seeOtherWithFlash(pagePath, { errors: { form: EVENT_MESSAGES.publishNotDraft } }, secure);
+    case "cancelled":
+      return seeOtherWithFlash(pagePath, { errors: { form: EVENT_MESSAGES.cancelledNotEditable } }, secure);
     case "published":
       return seeOtherWithFlash(pagePath, { notice: EVENT_MESSAGES.published }, secure);
   }

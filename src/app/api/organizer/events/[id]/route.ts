@@ -11,9 +11,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const pagePath = eventPagePath(id);
   const { user, denied } = await authorizeRoute(request, "organizer", pagePath);
   if (denied) return denied;
-  if (!(await findOwnedEvent(user.id, id))) return eventNotFound();
+  const event = await findOwnedEvent(user.id, id);
+  if (!event) return eventNotFound();
 
   const secure = isSecureRequest(request);
+  if (event.status === "cancelled") return seeOtherWithFlash(pagePath, { errors: { form: EVENT_MESSAGES.cancelledNotEditable } }, secure);
   const form = await readForm(request);
   const values = readEventFormValues((field) => formField(form, field));
   const parsed = validateEventForm(values);

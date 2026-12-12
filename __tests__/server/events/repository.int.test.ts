@@ -69,6 +69,14 @@ describe("event repository", () => {
     expect(stored.publishedAt).toEqual(publishedAt);
   });
 
+  it("reports a cancelled event as cancelled when publishing", async () => {
+    const event = await createEvent(orgA, eventData());
+    await db.event.update({ where: { id: event.id }, data: { status: "cancelled", cancelledAt: new Date() } });
+
+    await expect(publishEvent(orgA, event.id)).resolves.toEqual({ outcome: "cancelled" });
+    await expect(db.event.findUniqueOrThrow({ where: { id: event.id } })).resolves.toMatchObject({ status: "cancelled", publishedAt: null });
+  });
+
   it("does not publish a foreign, missing or malformed event", async () => {
     const event = await createEvent(orgA, eventData());
 

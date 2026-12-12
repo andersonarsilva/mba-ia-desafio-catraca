@@ -68,6 +68,17 @@ describe("POST /api/organizer/events/[id]", () => {
     await expect(db.event.findUniqueOrThrow({ where: { id: event.id } })).resolves.toEqual(event);
   });
 
+  it("rejects editing a cancelled event before validating the fields", async () => {
+    const event = await seedEvent("org.a@catraca.dev", "cancelled");
+
+    const response = await edit(event.id, validEventFields({ capacity: "0", price: "0" }), orgA);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(`/organizer/events/${event.id}`);
+    expect(decodeFlash(cookieValue(response, "catraca_flash"))?.errors).toEqual({ form: "Evento cancelado não pode ser alterado" });
+    await expect(db.event.findUniqueOrThrow({ where: { id: event.id } })).resolves.toEqual(event);
+  });
+
   it("rejects capacity below occupied seats", async () => {
     const event = await seedEvent("org.a@catraca.dev");
     jest.spyOn(occupancy, "countOccupiedSeats").mockResolvedValue(5);

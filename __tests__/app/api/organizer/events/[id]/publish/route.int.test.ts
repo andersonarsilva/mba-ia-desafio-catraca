@@ -35,14 +35,17 @@ describe("POST /api/organizer/events/[id]/publish", () => {
     expect(stored.publishedAt).toBeInstanceOf(Date);
   });
 
-  it.each(["published", "cancelled"] as const)("does not publish a %s event again", async (status) => {
+  it.each([
+    ["published", "Só é possível publicar um rascunho"],
+    ["cancelled", "Evento cancelado não pode ser alterado"],
+  ] as const)("does not publish a %s event again", async (status, message) => {
     const event = await seedEvent("org.a@catraca.dev", status);
 
     const response = await publish(event.id, orgA);
 
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(`/organizer/events/${event.id}`);
-    expect(decodeFlash(cookieValue(response, "catraca_flash"))?.errors).toEqual({ form: "Só é possível publicar um rascunho" });
+    expect(decodeFlash(cookieValue(response, "catraca_flash"))?.errors).toEqual({ form: message });
     await expect(db.event.findUniqueOrThrow({ where: { id: event.id } })).resolves.toEqual(event);
   });
 
