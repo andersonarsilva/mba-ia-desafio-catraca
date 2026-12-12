@@ -7,7 +7,7 @@ export type SeatAvailability = { capacity: number; occupied: number; available: 
 
 const SEAT_OCCUPYING_STATUSES: TicketStatus[] = ["pending", "confirmed"];
 
-function availableSeats(event: { capacity: number; status: string }, occupied: number): number {
+export function computeAvailableSeats(event: { capacity: number; status: string }, occupied: number): number {
   return event.status === "cancelled" ? 0 : Math.max(event.capacity - occupied, 0);
 }
 
@@ -19,7 +19,7 @@ export async function getSeatAvailability(eventId: string, db: PrismaClient = ge
   const event = await db.event.findUnique({ where: { id: eventId }, select: { capacity: true, status: true } });
   if (!event) return null;
   const occupied = await countOccupiedSeats(db, eventId);
-  return { capacity: event.capacity, occupied, available: availableSeats(event, occupied) };
+  return { capacity: event.capacity, occupied, available: computeAvailableSeats(event, occupied) };
 }
 
 export async function listSeatAvailability(eventIds: string[], db: PrismaClient = getDb()): Promise<Map<string, SeatAvailability>> {
@@ -32,7 +32,7 @@ export async function listSeatAvailability(eventIds: string[], db: PrismaClient 
   return new Map(
     events.map((event) => {
       const occupied = occupiedCounts.get(event.id) ?? 0;
-      return [event.id, { capacity: event.capacity, occupied, available: availableSeats(event, occupied) }];
+      return [event.id, { capacity: event.capacity, occupied, available: computeAvailableSeats(event, occupied) }];
     }),
   );
 }

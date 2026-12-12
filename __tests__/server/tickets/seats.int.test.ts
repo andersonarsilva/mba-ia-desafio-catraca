@@ -1,5 +1,5 @@
 import { getDb } from "@/server/db";
-import { countOccupiedSeats, getSeatAvailability, listSeatAvailability } from "@/server/tickets/seats";
+import { computeAvailableSeats, countOccupiedSeats, getSeatAvailability, listSeatAvailability } from "@/server/tickets/seats";
 import { resetToSeed } from "../../support/database";
 import { seedEvent } from "../../support/events";
 import { seedTicket } from "../../support/tickets";
@@ -62,6 +62,12 @@ describe("seats", () => {
     expect(seats.get(cancelled.id)).toEqual({ capacity: 50, occupied: 1, available: 0 });
     expect(seats.get(empty.id)).toEqual({ capacity: 50, occupied: 0, available: 50 });
     expect(seats.has("evt_naoexistenaoexistena")).toBe(false);
+  });
+
+  it("computes available seats from capacity and occupied seats", () => {
+    expect(computeAvailableSeats({ capacity: 5, status: "published" }, 2)).toBe(3);
+    expect(computeAvailableSeats({ capacity: 5, status: "cancelled" }, 0)).toBe(0);
+    expect(computeAvailableSeats({ capacity: 1, status: "published" }, 3)).toBe(0);
   });
 
   it("returns an empty map for no events", async () => {
