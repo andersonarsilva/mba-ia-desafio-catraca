@@ -1,2 +1,7 @@
 .core/
 .env
+.claude/worktrees/
+**/.orchestrate.lock
+node_modules/
+.next/
+coverage/
