@@ -74,7 +74,7 @@ Technical-Details:
   - avaliação: `test(F03): registrar avaliação <status> do contrato`, gerado pelo `evaluate.sh`
   - diário: `docs(F03): registrar diário de orquestração <run-id>`
   - início da wave paralela: `chore(F05): iniciar time da wave paralela <run-id>`
-- Agentes autônomos (orquestrador, times tmux, fix-runner) commitam direto, sem pedir confirmação. A confirmação da skill vale para sessões interativas.
+- **Commit automático:** todo agente, inclusive em sessão interativa, commita direto ao concluir cada unidade de trabalho, sem pedir confirmação. Isso prevalece sobre a etapa de confirmação da skill `commit-generator`; a mensagem continua sendo exibida antes do commit. Push e PR seguem o fluxo de branches acima.
 
 ## Mapa dos artefatos
 
