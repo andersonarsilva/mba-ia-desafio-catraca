@@ -91,6 +91,37 @@ curl -i -X POST "$WEB/api/organizer/events" -H "Origin: $WEB" -b "catraca_sessio
   --data-urlencode venue=Teatro --data-urlencode capacity=50 --data-urlencode price=100,00
 ```
 
+## Compra e gateway simulado
+
+A compra (`src/server/tickets/purchase.ts`) é a mesma operação para a vitrine e para a API de parceiros. Ela valida o cartão (16 dígitos) e o comprador antes de abrir a transação; depois trava a linha do evento com `SELECT … FOR UPDATE`, conta os ingressos `pending` + `confirmed` na mesma transação e só então cria o ingresso `pending`, com código de 8 caracteres `A–Z0–9` e o preço vigente do evento [R03, R05, R07, R09]. Erros, nesta ordem: `invalid_request`, `event_not_available` (inexistente, rascunho ou cancelado), `sold_out`. A resposta não espera o gateway.
+
+O gateway simulado agenda a resposta em `payment_attempts.respond_at`; só os 4 últimos dígitos do cartão são gravados.
+
+| Final do cartão | Resultado | Atraso |
+|---|---|---|
+| `0001` | aprovado → `confirmed` | 2–5 s |
+| `0002` | recusado → `declined` | 2–5 s |
+| `0003` | aprovado → `confirmed` | 30–40 s |
+| `0004` | recusado → `declined` | 30–40 s |
+| outro | recusado → `declined` | 2–5 s |
+
+O atraso é multiplicado por `GATEWAY_DELAY_SCALE`. Um worker iniciado em `src/instrumentation.ts` (só no runtime Node do servidor) aplica a cada 500 ms as respostas vencidas, com `FOR UPDATE SKIP LOCKED` e transição condicional `WHERE status = 'pending'`: ingresso cancelado ou estornado nunca muda [R08, R11]. Como o agendamento está no banco, uma resposta que vence com a aplicação parada é aplicada logo depois da subida; uma falha no processamento incrementa `attempts`, grava `last_error` e a tentativa volta no ciclo seguinte.
+
+Vagas disponíveis = lotação − (`pending` + `confirmed`), e zero em evento cancelado. A edição de lotação abaixo das vagas ocupadas é rejeitada com "A lotação não pode ser menor que as vagas ocupadas (N)".
+
+### CLI de diagnóstico
+
+`./scripts/catraca.sh` executa a CLI compilada dentro do container `app` (exige `./scripts/up.sh`) e imprime uma linha JSON. Código de saída: `0` sucesso, `3` erro de domínio, `2` uso inválido.
+
+```bash
+./scripts/catraca.sh purchase --event evt_… --card 4000000000000001 --buyer-email ana@example.com   # canal partner
+./scripts/catraca.sh purchase --event evt_… --card 4000000000000001 --user participante@catraca.dev # canal storefront
+./scripts/catraca.sh purchase --event evt_… --card 4000000000000001 --buyer-email b@example.com --concurrent 30
+# {"requested":30,"created":5,"sold_out":25,"other":0}
+./scripts/catraca.sh seats evt_…     # {"eventId":"evt_…","capacity":5,"occupied":2,"available":3}
+./scripts/catraca.sh ticket tkt_…    # {"ticketId":"tkt_…","code":"…","status":"confirmed","priceCents":10000,"channel":"partner"}
+```
+
 ## Configuração
 
 Validada no boot por `src/config/env.ts` (zod); um valor inválido derruba a subida com a variável e o valor recebido na mensagem.
@@ -118,6 +149,7 @@ Jest com ts-jest, sempre com `--maxWorkers=1`. Testes em `__tests__/` espelhando
 | Spec, plano e contrato de cada feature | `docs/F<ID>-<slug>/{spec,plan,contract}.md` |
 | Relatórios de avaliação | `docs/F<ID>-<slug>/eval-report-<ts>.md` |
 | Scripts de harness | `scripts/` |
+| CLI de diagnóstico | `src/cli/catraca.ts`, `scripts/catraca.sh` |
 
 ## Decisões (esboço)
 
@@ -127,3 +159,5 @@ Jest com ts-jest, sempre com `--maxWorkers=1`. Testes em `__tests__/` espelhando
 - **Sessão própria no banco** em vez de JWT, para que o logout encerre a sessão no servidor; guards no servidor (`requireRole`) em cada layout e página protegidos.
 - **Configuração em um único ponto** (`src/config/env.ts`), com defaults de desenvolvimento.
 - **Gateway simulado por padrão**, sem chave ou variável de pagamento.
+- **Lotação sob concorrência**: trava da linha do evento (`FOR UPDATE`) e contagem na mesma transação, em vez de contador desnormalizado ou `SERIALIZABLE` com retry; o teste `purchase-concurrency.int.test.ts` faz 10 rodadas de 30 compras simultâneas em lotação 5, com pool de 30 conexões.
+- **Respostas do gateway persistidas** em `payment_attempts`, processadas por worker em processo, para sobreviver a reinícios sem infraestrutura nova.

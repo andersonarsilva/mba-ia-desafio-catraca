@@ -53,13 +53,13 @@
       "dependencies": [
         "F03"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-12-12T16:55:45Z",
-      "completed_at": null
+      "report_path": "docs/F04-motor-de-compra-e-gateway-simulado/eval-report-2026-12-12T19-01-41Z.md",
+      "started_at": "2026-12-12T18:48:12Z",
+      "updated_at": "2026-12-12T19:19:35.141Z",
+      "completed_at": "2026-12-12T19:19:35.141Z"
     },
     "F05": {
       "name": "Vitrine e Meus ingressos",
