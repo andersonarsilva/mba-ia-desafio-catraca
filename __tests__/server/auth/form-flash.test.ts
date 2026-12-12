@@ -10,6 +10,16 @@ describe("form flash", () => {
     expect(decodeFlash(encodeFlash({ errors: {}, notice: "Evento salvo" }))).toEqual({ errors: {}, values: {}, notice: "Evento salvo" });
   });
 
+  it("round-trips a check-in result", () => {
+    const checkin = { outcome: "admitted" as const, message: "Entrada liberada", code: "K7Q2M9XA" };
+    expect(decodeFlash(encodeFlash({ errors: {}, checkin }))).toEqual({ errors: {}, values: {}, checkin });
+  });
+
+  it("rejects an unknown check-in outcome", () => {
+    const raw = Buffer.from(JSON.stringify({ errors: {}, checkin: { outcome: "x", message: "y", code: "z" } })).toString("base64url");
+    expect(decodeFlash(raw)).toBeNull();
+  });
+
   it("defaults missing values", () => {
     const raw = Buffer.from(JSON.stringify({ errors: { form: "x" } })).toString("base64url");
     expect(decodeFlash(raw)).toEqual({ errors: { form: "x" }, values: {} });

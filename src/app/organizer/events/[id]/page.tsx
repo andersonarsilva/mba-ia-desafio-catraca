@@ -4,6 +4,7 @@ import { getEnv } from "@/config/env";
 import { requireRole } from "@/server/auth/current-user";
 import { readFormFlash } from "@/server/auth/read-flash";
 import { EventForm } from "@/app/organizer/_components/event-form";
+import { CheckInSection } from "./_components/checkin-section";
 import { EVENT_STATUS_LABELS, formatEventDateTime, formatPriceCents, formatPriceInput } from "@/server/events/labels";
 import { utcToLocalDateTime } from "@/server/events/local-datetime";
 import { isEventOnSale } from "@/server/events/on-sale";
@@ -13,7 +14,6 @@ import type { EventFormValues } from "@/server/events/validation";
 export const metadata: Metadata = { title: "Gerenciar evento — Catraca" };
 
 const RESERVED_SECTIONS = [
-  { id: "checkin", title: "Check-in" },
   { id: "cancelamento", title: "Cancelamento" },
   { id: "painel", title: "Painel" },
 ] as const;
@@ -72,6 +72,8 @@ export default async function ManageEventPage({ params }: { params: Promise<{ id
           errors={flash.errors}
         />
       </section>
+
+      <CheckInSection event={event} result={flash.checkin} />
 
       {RESERVED_SECTIONS.map((section) => (
         <section key={section.id} id={section.id} aria-labelledby={`${section.id}-titulo`}>
