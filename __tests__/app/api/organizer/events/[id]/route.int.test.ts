@@ -64,7 +64,7 @@ describe("POST /api/organizer/events/[id]", () => {
     const response = await edit(event.id, validEventFields({ name: "Outro" }), orgA);
 
     expect(response.headers.get("location")).toBe(`/organizer/events/${event.id}`);
-    expect(decodeFlash(cookieValue(response, "catraca_flash"))?.errors).toEqual({ form: "Evento cancelado não pode ser editado" });
+    expect(decodeFlash(cookieValue(response, "catraca_flash"))?.errors).toEqual({ form: "Evento cancelado não pode ser alterado" });
     await expect(db.event.findUniqueOrThrow({ where: { id: event.id } })).resolves.toEqual(event);
   });
 
