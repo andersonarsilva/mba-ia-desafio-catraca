@@ -59,3 +59,16 @@ export function utcToLocalDateTime(instant: Date, timeZone: string): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}`;
 }
+
+function formatOffset(offsetMs: number): string {
+  const sign = offsetMs < 0 ? "-" : "+";
+  const totalMinutes = Math.abs(offsetMs) / MINUTE_MS;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${sign}${pad(Math.floor(totalMinutes / 60))}:${pad(totalMinutes % 60)}`;
+}
+
+export function utcToOffsetIso(instant: Date, timeZone: string): string {
+  const offsetMs = zoneOffsetMs(instant, timeZone);
+  const wallClock = new Date(instant.getTime() + offsetMs).toISOString().slice(0, 19);
+  return `${wallClock}${formatOffset(offsetMs)}`;
+}
