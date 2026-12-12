@@ -1,5 +1,5 @@
 import { getDb } from "@/server/db";
-import { countOccupiedSeats, getSeatAvailability } from "@/server/tickets/seats";
+import { countOccupiedSeats, getSeatAvailability, listSeatAvailability } from "@/server/tickets/seats";
 import { resetToSeed } from "../../support/database";
 import { seedEvent } from "../../support/events";
 import { seedTicket } from "../../support/tickets";
@@ -44,5 +44,27 @@ describe("seats", () => {
 
   it("returns null for an unknown event", async () => {
     await expect(getSeatAvailability("evt_naoexiste00000000000")).resolves.toBeNull();
+  });
+
+  it("lists availability for several events with the same definition", async () => {
+    const open = await seedEvent("org.a@catraca.dev", "published");
+    const cancelled = await seedEvent("org.a@catraca.dev", "published");
+    const empty = await seedEvent("org.a@catraca.dev", "published");
+    for (const status of ["pending", "confirmed", "declined", "cancelled", "refunded"] as const) {
+      await seedTicket(open.id, status);
+    }
+    await seedTicket(cancelled.id, "confirmed");
+    await db.event.update({ where: { id: cancelled.id }, data: { status: "cancelled", cancelledAt: new Date() } });
+
+    const seats = await listSeatAvailability([open.id, cancelled.id, empty.id, "evt_naoexistenaoexistena"]);
+
+    expect(seats.get(open.id)).toEqual({ capacity: 50, occupied: 2, available: 48 });
+    expect(seats.get(cancelled.id)).toEqual({ capacity: 50, occupied: 1, available: 0 });
+    expect(seats.get(empty.id)).toEqual({ capacity: 50, occupied: 0, available: 50 });
+    expect(seats.has("evt_naoexistenaoexistena")).toBe(false);
+  });
+
+  it("returns an empty map for no events", async () => {
+    await expect(listSeatAvailability([])).resolves.toEqual(new Map());
   });
 });
