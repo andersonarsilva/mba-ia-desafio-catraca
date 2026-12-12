@@ -15,6 +15,14 @@ enum UserRole {
   @@map("user_role")
 }
 
+enum EventStatus {
+  draft
+  published
+  cancelled
+
+  @@map("event_status")
+}
+
 model User {
   id           String    @id @default(cuid())
   name         String    @db.VarChar(100)
@@ -24,6 +32,7 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessions     Session[]
+  events       Event[]
 
   @@map("users")
 }
@@ -38,4 +47,24 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+model Event {
+  id          String      @id @db.VarChar(24)
+  organizerId String      @map("organizer_id")
+  name        String      @db.VarChar(120)
+  startsAt    DateTime    @map("starts_at") @db.Timestamptz(6)
+  venue       String      @db.VarChar(200)
+  capacity    Int
+  priceCents  Int         @map("price_cents")
+  status      EventStatus @default(draft)
+  publishedAt DateTime?   @map("published_at") @db.Timestamptz(6)
+  cancelledAt DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organizer   User        @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+
+  @@index([organizerId, startsAt])
+  @@index([status, startsAt])
+  @@map("events")
 }
