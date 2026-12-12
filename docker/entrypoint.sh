@@ -17,7 +17,7 @@ run_step() {
 }
 
 run_step migrate node_modules/.bin/prisma migrate deploy --schema prisma/schema.prisma
-run_step seed node dist/seed.js
+run_step seed node dist/prisma/seed.js
 
 log info "server: starting"
 exec node server.js

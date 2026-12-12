@@ -6,7 +6,7 @@ describe("seedUsers", () => {
   const prisma = new PrismaClient();
 
   beforeEach(async () => {
-    await prisma.$executeRaw`TRUNCATE TABLE users`;
+    await prisma.$executeRaw`TRUNCATE TABLE users CASCADE`;
   });
 
   afterAll(async () => {

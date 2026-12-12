@@ -8,4 +8,4 @@ if [ -z "$(docker compose ps --status running -q app)" ]; then
     exit 1
 fi
 
-docker compose exec -T app node dist/seed.js
+docker compose exec -T app node dist/prisma/seed.js

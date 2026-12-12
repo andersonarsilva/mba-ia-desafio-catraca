@@ -1,5 +1,6 @@
 import { PrismaClient, UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { normalizeEmail } from "../src/server/auth/email";
 
 export const SEED_PASSWORD = "catraca123";
 const BCRYPT_COST = 10;
@@ -9,10 +10,6 @@ export const SEED_ACCOUNTS = [
   { handle: "org-b", name: "Organizador B", email: "org.b@catraca.dev", role: UserRole.organizer },
   { handle: "participante-seed", name: "Participante Seed", email: "participante@catraca.dev", role: UserRole.participant },
 ] as const;
-
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
 
 export async function seedUsers(prisma: PrismaClient): Promise<number> {
   for (const account of SEED_ACCOUNTS) {

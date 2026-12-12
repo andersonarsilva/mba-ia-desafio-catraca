@@ -30,7 +30,7 @@ ENV NODE_ENV=production \
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=build /app/dist/prisma/seed.js ./dist/seed.js
+COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 USER node

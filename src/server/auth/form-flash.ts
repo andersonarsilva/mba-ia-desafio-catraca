@@ -1,0 +1,34 @@
+import { z } from "zod";
+import type { CookieOptions } from "./session";
+
+export const FLASH_COOKIE = "catraca_flash";
+export const FLASH_TTL_SECONDS = 60;
+
+const flashSchema = z.object({
+  errors: z.record(z.string(), z.string()),
+  values: z.record(z.string(), z.string()).default({}),
+});
+
+export type FormFlash = z.infer<typeof flashSchema>;
+
+export function encodeFlash(flash: FormFlash): string {
+  return Buffer.from(JSON.stringify(flash), "utf8").toString("base64url");
+}
+
+export function decodeFlash(raw: string | undefined): FormFlash | null {
+  if (!raw) return null;
+  try {
+    const parsed = flashSchema.safeParse(JSON.parse(Buffer.from(raw, "base64url").toString("utf8")));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function flashCookieOptions(path: string, secure: boolean): CookieOptions {
+  return { httpOnly: true, sameSite: "lax", path, maxAge: FLASH_TTL_SECONDS, secure };
+}
+
+export function clearedFlashCookieOptions(path: string, secure: boolean): CookieOptions {
+  return { ...flashCookieOptions(path, secure), maxAge: 0 };
+}
