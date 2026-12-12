@@ -25,7 +25,7 @@ export const loginSchema = z.object({
 
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
-export type FieldErrors = Partial<Record<string, string>>;
+export type FieldErrors = Record<string, string>;
 
 export type ValidationResult<T> = { success: true; data: T } | { success: false; errors: FieldErrors };
 
@@ -33,7 +33,7 @@ function firstErrorPerField(issues: z.core.$ZodIssue[]): FieldErrors {
   const errors: FieldErrors = {};
   for (const issue of issues) {
     const field = String(issue.path[0] ?? "form");
-    errors[field] ??= issue.message;
+    if (!(field in errors)) errors[field] = issue.message;
   }
   return errors;
 }

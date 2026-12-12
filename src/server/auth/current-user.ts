@@ -3,15 +3,11 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { UserRole } from "@prisma/client";
 import { REQUEST_PATH_HEADER } from "./request-path";
+import { ROLE_HOME } from "./roles";
 import { safeNext } from "./safe-next";
 import { SESSION_COOKIE, readSession, type SessionUser } from "./session";
 
 export type CurrentUser = SessionUser;
-
-export const ROLE_HOME: Record<UserRole, string> = {
-  participant: "/",
-  organizer: "/organizer",
-};
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
