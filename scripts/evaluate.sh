@@ -64,6 +64,15 @@ Effective environment on this branch (from scripts/lib/resolve-env.sh): ${ENV_NO
 When a contract item needs a clean clone, clone this same branch into a fresh empty
 directory outside the repository; it resolves to the same values.
 
+Project override for the evaluator's ephemeral environment (bring-up, ephemeral DB, teardown):
+the ephemeral environment IS the branch-scoped Docker Compose project. Bring it up with
+./scripts/down.sh --clean followed by ./scripts/up.sh: the volume is recreated empty, migrated
+and seeded, so the "catraca" database inside it is the ephemeral evaluation database. Do not
+create an eval_* database, do not point the app at another database and do not block items
+on that ground. Query it with "source scripts/lib/resolve-env.sh && docker compose exec -T db
+psql -U catraca -d catraca". Tear down with ./scripts/down.sh --clean. For session-based HTTP
+items keep cookies with curl -c/-b on a cookie jar in a temp dir outside the repository.
+
 Hard rules:
 - Never edit code, tests, seeds, configs, contracts, specs or plans. You may only
   create the new eval-report file (and its eval-screenshots-<ts>/ folder) inside
