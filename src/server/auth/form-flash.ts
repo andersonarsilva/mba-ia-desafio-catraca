@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CHECKIN_OUTCOMES } from "@/server/checkin/messages";
 import type { CookieOptions } from "./session";
 
 export const FLASH_COOKIE = "catraca_flash";
@@ -9,6 +10,7 @@ const flashSchema = z.object({
   errors: z.record(z.string(), z.string()),
   values: z.record(z.string(), z.string()).default({}),
   notice: z.string().optional(),
+  checkin: z.object({ outcome: z.enum(CHECKIN_OUTCOMES), message: z.string(), code: z.string() }).optional(),
 });
 
 export type FormFlash = z.infer<typeof flashSchema>;

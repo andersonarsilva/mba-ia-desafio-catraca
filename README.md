@@ -73,7 +73,7 @@ curl -i -X POST "$WEB/api/auth/login" -H "Origin: $WEB" \
 |---|---|
 | `/organizer` | "Meus eventos": só os eventos do organizador logado, por data de início, com status e link "Gerenciar" |
 | `/organizer/events/new` | formulário de criação; o evento nasce em rascunho |
-| `/organizer/events/{id}` | gestão: dados, "À venda: Sim/Não", edição, botão "Publicar" (só em rascunho) e as seções Check-in, Cancelamento e Painel |
+| `/organizer/events/{id}` | gestão: dados, "À venda: Sim/Não", edição, botão "Publicar" (só em rascunho), a seção Check-in e as seções reservadas Cancelamento e Painel |
 
 Fluxo: criar (rascunho) → publicar (fica à venda) → editar a qualquer momento, inclusive o preço de um evento publicado, que passa a valer para as próximas compras [R03]. A data e hora de início é lida no fuso `APP_TIMEZONE` e precisa estar no futuro; a lotação é um inteiro de 1 a 100.000; o preço aceita `100`, `100,00` ou `100.00` e precisa ser maior que zero.
 
@@ -119,9 +119,41 @@ Vagas disponíveis = lotação − (`pending` + `confirmed`), e zero em evento c
 ./scripts/catraca.sh purchase --event evt_… --card 4000000000000001 --buyer-email b@example.com --concurrent 30
 # {"requested":30,"created":5,"sold_out":25,"other":0}
 ./scripts/catraca.sh seats evt_…     # {"eventId":"evt_…","capacity":5,"occupied":2,"available":3}
-./scripts/catraca.sh ticket tkt_…    # {"ticketId":"tkt_…","code":"…","status":"confirmed","priceCents":10000,"channel":"partner"}
+./scripts/catraca.sh ticket tkt_…    # {"ticketId":"tkt_…","code":"…","status":"confirmed","priceCents":10000,"channel":"partner","checkedIn":false}
 ```
 
+## Check-in
+
+Na gestão do evento (`/organizer/events/{id}`), a seção "Check-in" tem o campo "Código do ingresso" e o botão "Validar". O código é aceito com espaços nas pontas e em minúsculas, e só vale para ingressos do próprio evento. O resultado aparece logo abaixo do campo (`.checkin-result`), seguido de "Código informado: …", e o campo volta vazio para o próximo código. Em evento cancelado, a seção mostra "Evento cancelado" no lugar do campo.
+
+Ordem de avaliação [R10], sempre a partir do estado atual do evento e do ingresso:
+
+| Situação | Mensagem |
+|---|---|
+| Código vazio | Informe o código do ingresso |
+| Código inexistente ou de outro evento | Ingresso inválido para este evento |
+| Evento cancelado | Evento cancelado |
+| Ingresso `pending`, `declined`, `cancelled` ou `refunded` | Ingresso não confirmado |
+| Check-in já feito | Ingresso já utilizado |
+| Ingresso `confirmed` sem check-in | Entrada liberada |
+
+A marcação é um `UPDATE … WHERE status = 'confirmed' AND checked_in_at IS NULL`: duas validações simultâneas do mesmo código liberam uma única entrada, e o status do ingresso continua `confirmed`. Evento de outro organizador responde `404` "Evento não encontrado" [R13].
+
+```bash
+curl -s -L -b jar -c jar -X POST "$WEB/api/organizer/events/evt_…/checkin" -H "Origin: $WEB" --data-urlencode code=K7Q2M9XA \
+  | grep -o '<p class="checkin-result"[^<]*'
+./scripts/catraca.sh ticket tkt_…    # "checkedIn":true depois do check-in
+```
+
+Preparar ingressos para exercitar o check-in:
+
+| Ingresso | Como |
+|---|---|
+| Confirmado, canal `storefront` | `purchase --user participante@catraca.dev --card 4000000000000001` e aguardar até 5 s |
+| Confirmado, canal `partner` | `purchase --buyer-email ana@example.com --card 4000000000000001` e aguardar até 5 s |
+| Recusado | `purchase … --card 4000000000000002` e aguardar até 5 s |
+| Pendente | `purchase … --card 4000000000000003` e usar antes de 30 s |
+| Evento cancelado (enquanto a F08 não existe) | `docker compose exec db psql -U catraca -d catraca -c "UPDATE events SET status='cancelled', cancelled_at=now() WHERE id='evt_…'; UPDATE tickets SET status='refunded' WHERE event_id='evt_…' AND status='confirmed'; UPDATE tickets SET status='cancelled' WHERE event_id='evt_…' AND status='pending';"` |
 ## Vitrine e Meus ingressos
 
 | Endereço | Quem acessa | O que mostra |

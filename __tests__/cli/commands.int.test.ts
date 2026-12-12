@@ -76,7 +76,17 @@ describe("catraca cli", () => {
     });
     await expect(run(["ticket", bought.ticketId as string])).resolves.toEqual({
       exitCode: EXIT_OK,
-      output: { ticketId: bought.ticketId, code: bought.code, status: "pending", priceCents: 10000, channel: "partner" },
+      output: { ticketId: bought.ticketId, code: bought.code, status: "pending", priceCents: 10000, channel: "partner", checkedIn: false },
+    });
+  });
+
+  it("shows a checked-in ticket", async () => {
+    const { output: bought } = await run(["purchase", "--event", eventId, "--card", "4000000000000001", "--buyer-email", "ana@example.com"]);
+    await db.ticket.update({ where: { id: bought.ticketId as string }, data: { status: "confirmed", checkedInAt: new Date() } });
+
+    await expect(run(["ticket", bought.ticketId as string])).resolves.toMatchObject({
+      exitCode: EXIT_OK,
+      output: { code: bought.code, status: "confirmed", checkedIn: true },
     });
   });
 

@@ -112,7 +112,14 @@ async function ticket(args: string[], db: PrismaClient, output: Output): Promise
     print(output, { ok: false, error: "ticket_not_found" });
     return EXIT_DOMAIN;
   }
-  print(output, { ticketId: found.id, code: found.code, status: found.status, priceCents: found.priceCents, channel: found.channel });
+  print(output, {
+    ticketId: found.id,
+    code: found.code,
+    status: found.status,
+    priceCents: found.priceCents,
+    channel: found.channel,
+    checkedIn: found.checkedInAt !== null,
+  });
   return EXIT_OK;
 }
 
