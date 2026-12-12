@@ -68,6 +68,8 @@ Hard rules:
   create the new eval-report file (and its eval-screenshots-<ts>/ folder) inside
   ${FEATURE_DIR}, and update the ${FEATURE_ID} entry of docs/prd_progress.json.
 - Never commit, push or open PRs.
+- When an item needs scratch files (failing tests, clean clones), create them only in a
+  temporary directory OUTSIDE the repository (e.g. a disposable clone under mktemp -d).
 - Every item verdict needs evidence (command + output, HTTP response, SQL result or screenshot path).
 
 When done, reply ONLY with the fenced JSON block described in the evaluator skill
