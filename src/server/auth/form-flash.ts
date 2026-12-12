@@ -3,6 +3,7 @@ import type { CookieOptions } from "./session";
 
 export const FLASH_COOKIE = "catraca_flash";
 export const FLASH_TTL_SECONDS = 60;
+export const FLASH_HEADER = "x-catraca-flash";
 
 const flashSchema = z.object({
   errors: z.record(z.string(), z.string()),

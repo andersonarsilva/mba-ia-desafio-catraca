@@ -49,6 +49,24 @@ Criadas pela seed a cada subida (idempotente, preserva o `id` das contas):
 
 API de parceiros: chave `catraca-partner-dev-key`, enviada no cabeçalho `X-Api-Key`.
 
+## Contas e acesso
+
+| Endereço | Quem acessa | Comportamento |
+|---|---|---|
+| `/signup` | visitante | cadastro de participante (nome de 1 a 100 caracteres, e-mail único sem diferenciar maiúsculas, senha de 8 a 72 caracteres); sucesso faz login e leva à vitrine `/` |
+| `/login` | visitante | participante vai para `/` ou para o `next` interno de onde veio; organizador vai sempre para `/organizer` |
+| `/organizer` e subpáginas | organizador | visitante é redirecionado para `/login?next=…`; participante, para `/` |
+| `/my-tickets` | participante | visitante é redirecionado para `/login?next=%2Fmy-tickets`; organizador, para `/organizer` |
+
+- Organizadores existem só pela seed; o cadastro cria sempre o papel `participant`.
+- A sessão fica na tabela `sessions` (apenas o `sha256` do token) e no cookie `catraca_session` (`HttpOnly`, `SameSite=Lax`, 7 dias). "Sair" apaga a sessão no servidor e o cookie.
+- Os formulários enviam `POST` para `/api/auth/signup`, `/api/auth/login` e `/api/auth/logout`, que respondem `303`. Envios por linha de comando precisam do cabeçalho `Origin: $WEB`; outra origem recebe `403`.
+
+```bash
+curl -i -X POST "$WEB/api/auth/login" -H "Origin: $WEB" \
+  --data-urlencode email=org.a@catraca.dev --data-urlencode password=catraca123
+```
+
 ## Configuração
 
 Validada no boot por `src/config/env.ts` (zod); um valor inválido derruba a subida com a variável e o valor recebido na mensagem.
@@ -82,5 +100,6 @@ Jest com ts-jest, sempre com `--maxWorkers=1`. Testes em `__tests__/` espelhando
 - **Tudo em Docker Compose**: a aplicação roda o build de produção do Next.js (`output: "standalone"`); o entrypoint aplica as migrations, executa a seed e inicia o servidor, falhando de forma visível em qualquer passo.
 - **Só a porta da aplicação é exposta**; o banco de testes aparece apenas durante os gates.
 - **Seed idempotente** por `upsert` no e-mail, com senha em `bcryptjs` (custo 10).
+- **Sessão própria no banco** em vez de JWT, para que o logout encerre a sessão no servidor; guards no servidor (`requireRole`) em cada layout e página protegidos.
 - **Configuração em um único ponto** (`src/config/env.ts`), com defaults de desenvolvimento.
 - **Gateway simulado por padrão**, sem chave ou variável de pagamento.
