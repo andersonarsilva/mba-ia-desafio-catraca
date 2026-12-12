@@ -3,6 +3,7 @@ import * as occupancy from "@/server/events/occupancy";
 import { createEvent, findOwnedEvent, listEventsByOrganizer, publishEvent, updateEvent } from "@/server/events/repository";
 import type { EventData } from "@/server/events/validation";
 import { resetToSeed, seedUserId } from "../../support/database";
+import { seedTicket } from "../../support/tickets";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -130,7 +131,20 @@ describe("event repository", () => {
     await expect(createEvent(orgA, eventData({ priceCents: 0 }))).rejects.toThrow();
   });
 
-  it("returns zero occupied seats until tickets exist", async () => {
-    await expect(db.$transaction((tx) => occupancy.countOccupiedSeats(tx, "evt_x"))).resolves.toBe(0);
+  it("rejects capacity below real occupied seats and accepts equal", async () => {
+    const event = await createEvent(orgA, eventData({ capacity: 5 }));
+    await publishEvent(orgA, event.id);
+    await seedTicket(event.id, "pending");
+    await seedTicket(event.id, "pending");
+    await seedTicket(event.id, "confirmed");
+    await seedTicket(event.id, "declined");
+
+    await expect(updateEvent(orgA, event.id, eventData({ capacity: 2 }))).resolves.toEqual({
+      outcome: "capacity-below-occupied",
+      occupied: 3,
+    });
+    await expect(db.event.findUniqueOrThrow({ where: { id: event.id } })).resolves.toMatchObject({ capacity: 5 });
+    await expect(updateEvent(orgA, event.id, eventData({ capacity: 3 }))).resolves.toMatchObject({ outcome: "updated", event: { capacity: 3 } });
+    await expect(updateEvent(orgA, event.id, eventData({ capacity: 8 }))).resolves.toMatchObject({ outcome: "updated", event: { capacity: 8 } });
   });
 });
