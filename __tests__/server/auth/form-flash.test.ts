@@ -6,6 +6,10 @@ describe("form flash", () => {
     expect(decodeFlash(encodeFlash(flash))).toEqual(flash);
   });
 
+  it("round-trips a notice", () => {
+    expect(decodeFlash(encodeFlash({ errors: {}, notice: "Evento salvo" }))).toEqual({ errors: {}, values: {}, notice: "Evento salvo" });
+  });
+
   it("defaults missing values", () => {
     const raw = Buffer.from(JSON.stringify({ errors: { form: "x" } })).toString("base64url");
     expect(decodeFlash(raw)).toEqual({ errors: { form: "x" }, values: {} });
