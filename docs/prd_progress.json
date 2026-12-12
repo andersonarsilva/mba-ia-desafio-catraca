@@ -41,9 +41,9 @@
       "status": "implemented",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F03-eventos-do-organizador/eval-report-2026-12-12T18-31-12Z.md",
       "started_at": "2026-12-12T18:20:32Z",
-      "updated_at": "2026-12-12T18:29:03Z",
+      "updated_at": "2026-12-12T18:36:38.071Z",
       "completed_at": null
     },
     "F04": {
