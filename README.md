@@ -73,7 +73,7 @@ curl -i -X POST "$WEB/api/auth/login" -H "Origin: $WEB" \
 |---|---|
 | `/organizer` | "Meus eventos": só os eventos do organizador logado, por data de início, com status e link "Gerenciar" |
 | `/organizer/events/new` | formulário de criação; o evento nasce em rascunho |
-| `/organizer/events/{id}` | gestão: dados, "À venda: Sim/Não", edição, botão "Publicar" (só em rascunho), a seção Check-in e as seções reservadas Cancelamento e Painel |
+| `/organizer/events/{id}` | gestão: dados, "À venda: Sim/Não", edição (exceto em evento cancelado), botão "Publicar" (só em rascunho), as seções Check-in e Cancelamento e a seção reservada Painel |
 
 Fluxo: criar (rascunho) → publicar (fica à venda) → editar a qualquer momento, inclusive o preço de um evento publicado, que passa a valer para as próximas compras [R03]. A data e hora de início é lida no fuso `APP_TIMEZONE` e precisa estar no futuro; a lotação é um inteiro de 1 a 100.000; o preço aceita `100`, `100,00` ou `100.00` e precisa ser maior que zero.
 
@@ -82,8 +82,9 @@ Evento de outro organizador, inexistente ou com id mal formado responde `404` "E
 | Rota (`POST`, formulário) | Sucesso | Erro |
 |---|---|---|
 | `/api/organizer/events` | `303` para `/organizer/events/evt_…` | `303` para `/organizer/events/new` com os erros por campo |
-| `/api/organizer/events/{id}` | `303` para a gestão | `303` para a gestão com os erros; `404` se não for do organizador |
-| `/api/organizer/events/{id}/publish` | `303` para a gestão | `303` com "Só é possível publicar um rascunho"; `404` se não for do organizador |
+| `/api/organizer/events/{id}` | `303` para a gestão | `303` para a gestão com os erros ("Evento cancelado não pode ser alterado" em evento cancelado); `404` se não for do organizador |
+| `/api/organizer/events/{id}/publish` | `303` para a gestão | `303` com "Só é possível publicar um rascunho" ou "Evento cancelado não pode ser alterado"; `404` se não for do organizador |
+| `/api/organizer/events/{id}/cancel` | `303` para a gestão com "Cancelamento concluído. Estornados: N. Cancelados: M." | sem `confirm=yes`: `303` para `?cancelar=1`; rascunho ou já cancelado: `303` com "Só é possível cancelar um evento publicado"; `404` se não for do organizador |
 
 ```bash
 curl -i -X POST "$WEB/api/organizer/events" -H "Origin: $WEB" -b "catraca_session=<token>" \
@@ -153,7 +154,25 @@ Preparar ingressos para exercitar o check-in:
 | Confirmado, canal `partner` | `purchase --buyer-email ana@example.com --card 4000000000000001` e aguardar até 5 s |
 | Recusado | `purchase … --card 4000000000000002` e aguardar até 5 s |
 | Pendente | `purchase … --card 4000000000000003` e usar antes de 30 s |
-| Evento cancelado (enquanto a F08 não existe) | `docker compose exec db psql -U catraca -d catraca -c "UPDATE events SET status='cancelled', cancelled_at=now() WHERE id='evt_…'; UPDATE tickets SET status='refunded' WHERE event_id='evt_…' AND status='confirmed'; UPDATE tickets SET status='cancelled' WHERE event_id='evt_…' AND status='pending';"` |
+| Evento cancelado | cancelar pela seção "Cancelamento" da gestão ou pela rota (ver [Cancelamento de evento](#cancelamento-de-evento)) |
+
+## Cancelamento de evento
+
+Na gestão de um evento publicado, a seção "Cancelamento" tem o botão "Cancelar evento". Ele abre a etapa de confirmação (`/organizer/events/{id}?cancelar=1`), com "Esta ação é irreversível", o botão "Confirmar cancelamento" e o link "Voltar". Confirmado, o evento vira `cancelled` com `cancelled_at`, e a página mostra "Cancelamento concluído. Estornados: N. Cancelados: M." e, na seção, "Cancelado em <data e hora>". Rascunho mostra "Só eventos publicados podem ser cancelados." e não oferece o botão.
+
+O cancelamento é uma única transação [R11]: trava a linha do evento (`FOR UPDATE`, serializando com as compras) e as linhas dos ingressos do evento (serializando com o worker do gateway), muda `pending → cancelled` e `confirmed → refunded` com `UPDATE` condicionais e só então marca o evento. Ingressos `declined` não mudam. Uma falha no meio desfaz tudo. A resposta tardia do gateway (cartão `4000000000000003`) encontra o ingresso `cancelled`, e o `UPDATE … WHERE status = 'pending'` do worker não o altera; a tentativa fica com `processed_at` preenchido.
+
+Depois do cancelamento:
+
+- a gestão não tem mais o formulário de edição, o botão "Publicar" nem "Cancelar evento"; edição e publicação por requisição direta respondem `303` com "Evento cancelado não pode ser alterado", sem gravar nada;
+- o evento sai da vitrine `/` e `/events/{id}` responde `404`; uma compra feita a partir de uma página aberta antes responde "Este evento não está mais à venda";
+- o evento sai de `GET /api/partner/events` e a compra pela API responde `404 {"error":"event_not_available"}`; `GET /api/partner/tickets/{id}` mostra `refunded` ou `cancelled`;
+- "Meus ingressos" mostra "estornado" e "cancelado"; `./scripts/catraca.sh seats evt_…` mostra `available` 0.
+
+```bash
+curl -s -c jar -X POST "$WEB/api/auth/login" -H "Origin: $WEB" --data-urlencode email=org.a@catraca.dev --data-urlencode password=catraca123 -o /dev/null
+curl -i -b jar -X POST "$WEB/api/organizer/events/evt_…/cancel" -H "Origin: $WEB" --data confirm=yes
+```
 ## Vitrine e Meus ingressos
 
 | Endereço | Quem acessa | O que mostra |

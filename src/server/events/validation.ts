@@ -10,7 +10,7 @@ export const EVENT_MESSAGES = {
   capacity: "A lotação deve ser um número inteiro maior ou igual a 1",
   price: "O preço deve ser maior que zero",
   publishNotDraft: "Só é possível publicar um rascunho",
-  cancelledNotEditable: "Evento cancelado não pode ser editado",
+  cancelledNotEditable: "Evento cancelado não pode ser alterado",
   capacityBelowOccupied: (occupied: number) => `A lotação não pode ser menor que as vagas ocupadas (${occupied})`,
   saved: "Evento salvo",
   published: "Evento publicado",
