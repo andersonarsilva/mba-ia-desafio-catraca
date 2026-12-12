@@ -35,7 +35,14 @@ describe("proxy", () => {
     expect(response.headers.getSetCookie()).toEqual([`catraca_flash=; Path=${path}; Max-Age=0; HttpOnly; SameSite=Lax`]);
   });
 
-  it.each(["/organizer", "/organizer/events", "/organizer/events/evt_x/outra"])("only hands the flash to the form pages (%s)", (path) => {
+  it.each(["/events/evt_abcdefghijklmnopqrst", "/my-tickets"])("hands the flash to the storefront page %s", (path) => {
+    const response = proxy(requestTo(path, { cookie: "catraca_flash=abc" }));
+
+    expect(forwarded(response, "x-catraca-flash")).toBe("abc");
+    expect(response.headers.getSetCookie()).toEqual([`catraca_flash=; Path=${path}; Max-Age=0; HttpOnly; SameSite=Lax`]);
+  });
+
+  it.each(["/organizer", "/organizer/events", "/organizer/events/evt_x/outra", "/events/evt_x/outra"])("only hands the flash to the form pages (%s)", (path) => {
     const response = proxy(requestTo(path, { cookie: "catraca_flash=abc" }));
 
     expect(forwarded(response, "x-catraca-flash")).toBeNull();
@@ -47,7 +54,7 @@ describe("proxy", () => {
     expect(forwarded(response, "x-catraca-flash")).toBeNull();
   });
 
-  it("only runs on the organizer area and the auth forms", () => {
-    expect(config.matcher).toEqual(["/organizer/:path*", "/login", "/signup"]);
+  it("only runs on the organizer area, the auth forms and the storefront form pages", () => {
+    expect(config.matcher).toEqual(["/organizer/:path*", "/login", "/signup", "/events/:path*", "/my-tickets"]);
   });
 });

@@ -11,6 +11,10 @@ export const STOREFRONT_MESSAGES = {
   organizerCannotBuy: "Organizadores não compram ingressos",
 } as const;
 
+export function seatsLabel(available: number): string {
+  return available === 0 ? STOREFRONT_MESSAGES.soldOut : `Vagas disponíveis: ${available}`;
+}
+
 export function purchaseErrorFlash(error: PurchaseError): Pick<FormFlash, "errors"> {
   switch (error) {
     case "invalid_request":

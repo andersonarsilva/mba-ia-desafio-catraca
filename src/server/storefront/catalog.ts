@@ -39,3 +39,7 @@ export async function findOnSaleEvent(eventId: string, db: PrismaClient = getDb(
   const { id, name, startsAt, venue, priceCents, capacity } = event;
   return withAvailability({ id, name, startsAt, venue, priceCents, capacity }, db);
 }
+
+export function storefrontEventPath(eventId: string): string {
+  return `/events/${encodeURIComponent(eventId)}`;
+}
