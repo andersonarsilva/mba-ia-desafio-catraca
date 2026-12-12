@@ -73,7 +73,7 @@ curl -i -X POST "$WEB/api/auth/login" -H "Origin: $WEB" \
 |---|---|
 | `/organizer` | "Meus eventos": só os eventos do organizador logado, por data de início, com status e link "Gerenciar" |
 | `/organizer/events/new` | formulário de criação; o evento nasce em rascunho |
-| `/organizer/events/{id}` | gestão: dados, "À venda: Sim/Não", edição (exceto em evento cancelado), botão "Publicar" (só em rascunho), as seções Check-in e Cancelamento e a seção reservada Painel |
+| `/organizer/events/{id}` | gestão: dados, "À venda: Sim/Não", edição (exceto em evento cancelado), botão "Publicar" (só em rascunho), as seções Check-in, Cancelamento e Painel |
 
 Fluxo: criar (rascunho) → publicar (fica à venda) → editar a qualquer momento, inclusive o preço de um evento publicado, que passa a valer para as próximas compras [R03]. A data e hora de início é lida no fuso `APP_TIMEZONE` e precisa estar no futuro; a lotação é um inteiro de 1 a 100.000; o preço aceita `100`, `100,00` ou `100.00` e precisa ser maior que zero.
 
@@ -173,6 +173,29 @@ Depois do cancelamento:
 curl -s -c jar -X POST "$WEB/api/auth/login" -H "Origin: $WEB" --data-urlencode email=org.a@catraca.dev --data-urlencode password=catraca123 -o /dev/null
 curl -i -b jar -X POST "$WEB/api/organizer/events/evt_…/cancel" -H "Origin: $WEB" --data confirm=yes
 ```
+## Painel do evento
+
+Na gestão do evento (`/organizer/events/{id}`), a seção "Painel" (`<section id="painel">`) mostra seis números, recalculados a cada carregamento da página (recarregue para atualizar), em qualquer status do evento e inclusive quando são zero. Vendas da vitrine e da API de parceiros contam juntas [R12]:
+
+| Número | `data-metric` | O que conta |
+|---|---|---|
+| Confirmados | `confirmed` | ingressos `confirmed`, inclusive os que já passaram pelo check-in |
+| Pendentes | `pending` | ingressos `pending` (aguardando o gateway) |
+| Check-ins | `checked-in` | ingressos `confirmed` com check-in feito |
+| Vagas disponíveis | `available` | lotação − (pendentes + confirmados), a mesma regra da vitrine, da API e da CLI; 0 em evento cancelado [R05] |
+| Receita | `revenue` | soma do preço gravado em cada ingresso `confirmed` no momento da compra, em reais (`R$ 350,00`) [R03] |
+| Estornados | `refunded` | ingressos `refunded` (cancelamento do evento) |
+
+Ingressos `declined` e `cancelled` não aparecem em nenhum número, e nenhum ingresso estornado, cancelado ou recusado entra na receita. Os seis números saem de uma única consulta agregada sobre `events` e `tickets`, filtrada pelo `organizer_id` da sessão: evento de outro organizador responde `404` "Evento não encontrado", sem o painel [R13].
+
+```bash
+curl -s -c jar -X POST "$WEB/api/auth/login" -H "Origin: $WEB" --data-urlencode email=org.a@catraca.dev --data-urlencode password=catraca123 -o /dev/null
+curl -s -b jar "$WEB/organizer/events/evt_…" | grep -o '<div data-metric="[^"]*"><dt>[^<]*</dt><dd>[^<]*</dd>'
+# <div data-metric="confirmed"><dt>Confirmados</dt><dd>3</dd> … <div data-metric="revenue"><dt>Receita</dt><dd>R$ 350,00</dd> …
+```
+
+Conferência no banco: `SELECT status, count(*), sum(price_cents), count(checked_in_at) FROM tickets WHERE event_id = 'evt_…' GROUP BY status;`
+
 ## Vitrine e Meus ingressos
 
 | Endereço | Quem acessa | O que mostra |
