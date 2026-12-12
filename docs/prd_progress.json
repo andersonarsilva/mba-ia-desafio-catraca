@@ -38,13 +38,13 @@
       "dependencies": [
         "F02"
       ],
-      "status": "implemented",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": "docs/F03-eventos-do-organizador/eval-report-2026-12-12T18-31-12Z.md",
+      "report_path": "docs/F03-eventos-do-organizador/eval-report-2026-12-12T18-37-40Z.md",
       "started_at": "2026-12-12T18:20:32Z",
-      "updated_at": "2026-12-12T18:36:38.071Z",
-      "completed_at": null
+      "updated_at": "2026-12-12T18:46:20.898Z",
+      "completed_at": "2026-12-12T18:46:20.898Z"
     },
     "F04": {
       "name": "Motor de compra e gateway simulado",
