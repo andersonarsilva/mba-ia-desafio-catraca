@@ -154,6 +154,62 @@ Preparar ingressos para exercitar o check-in:
 | Recusado | `purchase … --card 4000000000000002` e aguardar até 5 s |
 | Pendente | `purchase … --card 4000000000000003` e usar antes de 30 s |
 | Evento cancelado (enquanto a F08 não existe) | `docker compose exec db psql -U catraca -d catraca -c "UPDATE events SET status='cancelled', cancelled_at=now() WHERE id='evt_…'; UPDATE tickets SET status='refunded' WHERE event_id='evt_…' AND status='confirmed'; UPDATE tickets SET status='cancelled' WHERE event_id='evt_…' AND status='pending';"` |
+## Vitrine e Meus ingressos
+
+| Endereço | Quem acessa | O que mostra |
+|---|---|---|
+| `/` | todos | "Eventos à venda": eventos publicados e não cancelados, por data de início, com nome (link para a página do evento), data e hora, local, preço e "Vagas disponíveis: N" ou "Ingressos esgotados"; sem eventos, "Nenhum evento à venda no momento" [R02, R05] |
+| `/events/{id}` | todos | dados do evento, "Vagas disponíveis: N" e o formulário de compra ("Número do cartão" e "Comprar"); sem vaga, "Ingressos esgotados" no lugar do formulário [R07]; visitante vê a nota "Entre para comprar"; organizador vê "Organizadores não compram ingressos". Rascunho, cancelado, inexistente ou id mal formado responde `404` "Evento não encontrado" |
+| `/my-tickets` | participante | "Meus ingressos": os ingressos comprados pela conta logada, mais recentes primeiro, com evento, data, status (pendente, confirmado, recusado, cancelado, estornado) e código [R09] |
+
+O formulário envia `POST /api/events/{id}/purchases` (campo `cardNumber`, cabeçalho `Origin: $WEB` e cookie de participante), que chama a compra no canal `storefront` e responde sem esperar o gateway [R06]:
+
+| Caso | Resposta |
+|---|---|
+| Compra criada | `303` para `/my-tickets` com "Compra registrada. Recarregue a página para acompanhar o pagamento." |
+| Cartão fora de 16 dígitos | `303` para `/events/{id}` com "Informe um número de cartão com 16 dígitos"; nenhum ingresso |
+| Sem vaga | `303` para `/events/{id}` com "Ingressos esgotados" |
+| Evento fora de venda | `303` para `/events/{id}`, que responde `404` "Evento não encontrado" com "Este evento não está mais à venda" |
+| Visitante ou sessão expirada | `303` para `/login?next=%2Fevents%2F{id}`; depois do login, o participante volta ao evento |
+| Organizador | `303` para `/organizer` |
+| Outra origem | `403` |
+
+O status muda quando o gateway responde; recarregar "Meus ingressos" basta para ver a mudança [R08].
+
+```bash
+curl -i -X POST "$WEB/api/events/evt_…/purchases" -H "Origin: $WEB" -b "catraca_session=<token>" \
+  --data-urlencode cardNumber=4000000000000001
+```
+
+## API de parceiros
+
+Três rotas JSON na mesma origem (`$API`), com contrato fixo definido em `docs/brief.md`. Toda requisição envia `X-Api-Key: <PARTNER_API_KEY>` (em desenvolvimento, `catraca-partner-dev-key`); a chave é comparada em tempo constante e verificada antes de qualquer outra coisa. Todas as respostas, inclusive erros, têm `Content-Type: application/json` e `Cache-Control: no-store`; erros têm o corpo `{"error":"<código>"}`.
+
+| Rota | Sucesso | Erros |
+|---|---|---|
+| `GET /api/partner/events` | `200` com `[{id, name, startsAt, priceCents, availableSeats}]` | `401 unauthorized` |
+| `POST /api/partner/events/{eventId}/purchases` | `202 {"ticketId","code","status":"pending"}` | `401 unauthorized` → `422 invalid_request` → `404 event_not_available` → `409 sold_out` |
+| `GET /api/partner/tickets/{ticketId}` | `200 {"ticketId","code","eventId","status","checkedIn"}` | `401 unauthorized`, `404 ticket_not_found` |
+
+- A listagem traz só eventos publicados e não cancelados, em ordem de data; `startsAt` sai em ISO 8601 com o offset de `APP_TIMEZONE` (ex.: `2026-12-05T21:00:00-03:00`) e `availableSeats` = lotação − (`pending` + `confirmed`), nunca negativo [R02, R05]. Evento esgotado continua listado com `0`.
+- A compra recebe `{"buyerEmail": "...", "cardNumber": "..."}` (ambos strings; campos extras são ignorados) e usa a mesma operação de compra da vitrine, no canal `partner` [R06, R07, R09]. A ordem dos erros é fixa: chave, depois corpo (vazio, JSON inválido, campo ausente ou não string, e-mail mal formado, cartão sem 16 dígitos), depois evento (inexistente, id malformado, rascunho ou cancelado), depois vaga. A resposta não espera o gateway.
+- A consulta aceita ingresso de qualquer canal; `checkedIn` é `true` quando o ingresso tem check-in registrado.
+- Falha inesperada responde `500 {"error":"internal_error"}`. Os logs (`component: "partner"`) nunca contêm a chave, o cartão nem o e-mail.
+
+```bash
+KEY=catraca-partner-dev-key
+curl -s "$API/api/partner/events" -H "X-Api-Key: $KEY"
+curl -s -X POST "$API/api/partner/events/evt_…/purchases" -H "X-Api-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"buyerEmail":"ana@example.com","cardNumber":"4000000000000001"}'
+curl -s "$API/api/partner/tickets/tkt_…" -H "X-Api-Key: $KEY"
+
+# Rajada concorrente (R07): em evento novo com lotação 5, a saída é exatamente "5 202" e "25 409"
+seq 30 | xargs -P 30 -I{} curl -s -o /dev/null -w "%{http_code}\n" -X POST "$API/api/partner/events/evt_…/purchases" \
+  -H "X-Api-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"buyerEmail":"carga{}@example.com","cardNumber":"4000000000000001"}' | sort | uniq -c
+```
+
+A mesma prova roda no Jest em `__tests__/app/api/partner/events/[eventId]/purchases/concurrency.int.test.ts`: duas rodadas de 30 compras simultâneas pela rota, cada uma em evento novo de lotação 5.
 
 ## Configuração
 

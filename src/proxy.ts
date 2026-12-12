@@ -2,11 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { FLASH_COOKIE, FLASH_HEADER } from "@/server/auth/form-flash";
 import { REQUEST_PATH_HEADER } from "@/server/auth/request-path";
 
-const FORM_PAGES = new Set(["/login", "/signup"]);
-const EVENT_FORM_PAGE = /^\/organizer\/events\/[^/]+$/;
+const FORM_PAGES = new Set(["/login", "/signup", "/my-tickets"]);
+const FORM_PAGE_PATTERNS = [/^\/organizer\/events\/[^/]+$/, /^\/events\/[^/]+$/];
 
 function isFormPage(pathname: string): boolean {
-  return FORM_PAGES.has(pathname) || EVENT_FORM_PAGE.test(pathname);
+  return FORM_PAGES.has(pathname) || FORM_PAGE_PATTERNS.some((pattern) => pattern.test(pathname));
 }
 
 export function proxy(request: NextRequest) {
@@ -25,5 +25,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/organizer/:path*", "/login", "/signup"],
+  matcher: ["/organizer/:path*", "/login", "/signup", "/events/:path*", "/my-tickets"],
 };
