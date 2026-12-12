@@ -34,6 +34,13 @@ DEFAULT_MODEL="$(sed -nE 's/^model *= *"([^"]+)".*/\1/p' "$HOME/.codex/config.to
 EVAL_MODEL="${EVAL_MODEL:-$DEFAULT_MODEL}"
 [ -n "$EVAL_MODEL" ] || die "set EVAL_MODEL or a default model in ~/.codex/config.toml"
 
+ENV_NOTE="the defaults documented in the contract apply"
+if [ -f "$ROOT/scripts/lib/resolve-env.sh" ]; then
+    # shellcheck source=/dev/null
+    source "$ROOT/scripts/lib/resolve-env.sh"
+    ENV_NOTE="COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME}, APP_PORT=${APP_PORT} (WEB/API=${WEB}), TEST_DB_PORT=${TEST_DB_PORT}. Wherever a contract item uses the defaults (port 3000, port 5433, compose project/label \"catraca\"), substitute these values; the scripts already export them on this branch"
+fi
+
 RUN_DIR="$(mktemp -d)"
 trap 'rm -rf "$RUN_DIR"' EXIT
 EVENTS="$RUN_DIR/events.jsonl"
@@ -52,11 +59,17 @@ Mandatory report header values (write them verbatim into the report header):
 - Modelo: ${EVAL_MODEL}
 - Sessão: fresh codex exec session (id in the Session line; read it from your environment if available, otherwise write "codex exec — ver mensagem do commit")
 
+Effective environment on this branch (from scripts/lib/resolve-env.sh): ${ENV_NOTE}.
+When a contract item needs a clean clone, clone this same branch into a fresh empty
+directory outside the repository; it resolves to the same values.
+
 Hard rules:
 - Never edit code, tests, seeds, configs, contracts, specs or plans. You may only
   create the new eval-report file (and its eval-screenshots-<ts>/ folder) inside
   ${FEATURE_DIR}, and update the ${FEATURE_ID} entry of docs/prd_progress.json.
 - Never commit, push or open PRs.
+- When an item needs scratch files (failing tests, clean clones), create them only in a
+  temporary directory OUTSIDE the repository (e.g. a disposable clone under mktemp -d).
 - Every item verdict needs evidence (command + output, HTTP response, SQL result or screenshot path).
 
 When done, reply ONLY with the fenced JSON block described in the evaluator skill
