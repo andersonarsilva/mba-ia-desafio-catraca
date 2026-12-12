@@ -74,7 +74,7 @@ Technical-Details:
   - avaliação: `test(F03): registrar avaliação <status> do contrato`, gerado pelo `evaluate.sh`
   - diário: `docs(F03): registrar diário de orquestração <run-id>`
   - início da wave paralela: `chore(F05): iniciar time da wave paralela <run-id>`
-- **Commit automático:** todo agente, inclusive em sessão interativa, commita direto ao concluir cada unidade de trabalho, sem pedir confirmação. Isso prevalece sobre a etapa de confirmação da skill `commit-generator`; a mensagem continua sendo exibida antes do commit. Push e PR seguem o fluxo de branches acima.
+- **Commit automático:** todo agente, inclusive em sessão interativa, commita direto ao concluir cada unidade de trabalho, sem pedir confirmação. Isso prevalece sobre a etapa de confirmação da skill `commit-generator`; a mensagem continua sendo exibida antes do commit. Commits na `develop` são enviados ao GitHub (`git push origin develop`) logo em seguida, também sem pedir confirmação. Branches de feature são enviadas e viram PR pelo fluxo de branches acima; `main` continua intocada.
 
 ## Mapa dos artefatos
 
