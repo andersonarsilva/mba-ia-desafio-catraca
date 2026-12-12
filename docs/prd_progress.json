@@ -70,13 +70,13 @@
         "F03",
         "F04"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-12-12T16:55:45Z",
-      "completed_at": null
+      "report_path": "docs/F05-vitrine-e-meus-ingressos/eval-report-2026-12-12T21-15-06Z.md",
+      "started_at": "2026-12-12T19:22:25Z",
+      "updated_at": "2026-12-12T21:28:37.716Z",
+      "completed_at": "2026-12-12T21:28:37.716Z"
     },
     "F06": {
       "name": "API de parceiros",

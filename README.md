@@ -122,6 +122,33 @@ Vagas disponíveis = lotação − (`pending` + `confirmed`), e zero em evento c
 ./scripts/catraca.sh ticket tkt_…    # {"ticketId":"tkt_…","code":"…","status":"confirmed","priceCents":10000,"channel":"partner"}
 ```
 
+## Vitrine e Meus ingressos
+
+| Endereço | Quem acessa | O que mostra |
+|---|---|---|
+| `/` | todos | "Eventos à venda": eventos publicados e não cancelados, por data de início, com nome (link para a página do evento), data e hora, local, preço e "Vagas disponíveis: N" ou "Ingressos esgotados"; sem eventos, "Nenhum evento à venda no momento" [R02, R05] |
+| `/events/{id}` | todos | dados do evento, "Vagas disponíveis: N" e o formulário de compra ("Número do cartão" e "Comprar"); sem vaga, "Ingressos esgotados" no lugar do formulário [R07]; visitante vê a nota "Entre para comprar"; organizador vê "Organizadores não compram ingressos". Rascunho, cancelado, inexistente ou id mal formado responde `404` "Evento não encontrado" |
+| `/my-tickets` | participante | "Meus ingressos": os ingressos comprados pela conta logada, mais recentes primeiro, com evento, data, status (pendente, confirmado, recusado, cancelado, estornado) e código [R09] |
+
+O formulário envia `POST /api/events/{id}/purchases` (campo `cardNumber`, cabeçalho `Origin: $WEB` e cookie de participante), que chama a compra no canal `storefront` e responde sem esperar o gateway [R06]:
+
+| Caso | Resposta |
+|---|---|
+| Compra criada | `303` para `/my-tickets` com "Compra registrada. Recarregue a página para acompanhar o pagamento." |
+| Cartão fora de 16 dígitos | `303` para `/events/{id}` com "Informe um número de cartão com 16 dígitos"; nenhum ingresso |
+| Sem vaga | `303` para `/events/{id}` com "Ingressos esgotados" |
+| Evento fora de venda | `303` para `/events/{id}`, que responde `404` "Evento não encontrado" com "Este evento não está mais à venda" |
+| Visitante ou sessão expirada | `303` para `/login?next=%2Fevents%2F{id}`; depois do login, o participante volta ao evento |
+| Organizador | `303` para `/organizer` |
+| Outra origem | `403` |
+
+O status muda quando o gateway responde; recarregar "Meus ingressos" basta para ver a mudança [R08].
+
+```bash
+curl -i -X POST "$WEB/api/events/evt_…/purchases" -H "Origin: $WEB" -b "catraca_session=<token>" \
+  --data-urlencode cardNumber=4000000000000001
+```
+
 ## API de parceiros
 
 Três rotas JSON na mesma origem (`$API`), com contrato fixo definido em `docs/brief.md`. Toda requisição envia `X-Api-Key: <PARTNER_API_KEY>` (em desenvolvimento, `catraca-partner-dev-key`); a chave é comparada em tempo constante e verificada antes de qualquer outra coisa. Todas as respostas, inclusive erros, têm `Content-Type: application/json` e `Cache-Control: no-store`; erros têm o corpo `{"error":"<código>"}`.
