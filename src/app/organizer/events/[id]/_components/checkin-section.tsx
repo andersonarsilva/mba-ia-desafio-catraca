@@ -20,6 +20,8 @@ function CheckInResult({ result }: { result: CheckInFlash }) {
   );
 }
 
+const CHECKIN_CLOSED_NOTICE = "Check-in encerrado: o evento foi cancelado.";
+
 function CancelledCheckIn({ result }: { result?: CheckInFlash }) {
   if (!result) {
     return (
@@ -30,8 +32,8 @@ function CancelledCheckIn({ result }: { result?: CheckInFlash }) {
   }
   return (
     <>
-      {result.outcome !== "event_cancelled" ? <p className="checkin-closed">{CHECKIN_MESSAGES.event_cancelled}</p> : null}
       <CheckInResult result={result} />
+      {result.outcome !== "event_cancelled" ? <p className="checkin-closed">{CHECKIN_CLOSED_NOTICE}</p> : null}
     </>
   );
 }
