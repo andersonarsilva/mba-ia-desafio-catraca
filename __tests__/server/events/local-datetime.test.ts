@@ -1,4 +1,4 @@
-import { localDateTimeToUtc, utcToLocalDateTime } from "@/server/events/local-datetime";
+import { localDateTimeToUtc, utcToLocalDateTime, utcToOffsetIso } from "@/server/events/local-datetime";
 
 const SAO_PAULO = "America/Sao_Paulo";
 
@@ -31,5 +31,11 @@ describe("local datetime", () => {
   it("round-trips local values", () => {
     const instant = localDateTimeToUtc("2027-12-31T23:59", SAO_PAULO);
     expect(instant && utcToLocalDateTime(instant, SAO_PAULO)).toBe("2027-12-31T23:59");
+  });
+
+  it("formats an instant as ISO 8601 with the zone offset", () => {
+    expect(utcToOffsetIso(new Date("2026-12-06T00:00:00Z"), SAO_PAULO)).toBe("2026-12-05T21:00:00-03:00");
+    expect(utcToOffsetIso(new Date("2026-12-06T00:00:00Z"), "UTC")).toBe("2026-12-06T00:00:00+00:00");
+    expect(utcToOffsetIso(new Date("2027-01-01T00:00:00Z"), "Asia/Kolkata")).toBe("2027-01-01T05:30:00+05:30");
   });
 });

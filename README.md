@@ -149,6 +149,36 @@ curl -i -X POST "$WEB/api/events/evt_…/purchases" -H "Origin: $WEB" -b "catrac
   --data-urlencode cardNumber=4000000000000001
 ```
 
+## API de parceiros
+
+Três rotas JSON na mesma origem (`$API`), com contrato fixo definido em `docs/brief.md`. Toda requisição envia `X-Api-Key: <PARTNER_API_KEY>` (em desenvolvimento, `catraca-partner-dev-key`); a chave é comparada em tempo constante e verificada antes de qualquer outra coisa. Todas as respostas, inclusive erros, têm `Content-Type: application/json` e `Cache-Control: no-store`; erros têm o corpo `{"error":"<código>"}`.
+
+| Rota | Sucesso | Erros |
+|---|---|---|
+| `GET /api/partner/events` | `200` com `[{id, name, startsAt, priceCents, availableSeats}]` | `401 unauthorized` |
+| `POST /api/partner/events/{eventId}/purchases` | `202 {"ticketId","code","status":"pending"}` | `401 unauthorized` → `422 invalid_request` → `404 event_not_available` → `409 sold_out` |
+| `GET /api/partner/tickets/{ticketId}` | `200 {"ticketId","code","eventId","status","checkedIn"}` | `401 unauthorized`, `404 ticket_not_found` |
+
+- A listagem traz só eventos publicados e não cancelados, em ordem de data; `startsAt` sai em ISO 8601 com o offset de `APP_TIMEZONE` (ex.: `2026-12-05T21:00:00-03:00`) e `availableSeats` = lotação − (`pending` + `confirmed`), nunca negativo [R02, R05]. Evento esgotado continua listado com `0`.
+- A compra recebe `{"buyerEmail": "...", "cardNumber": "..."}` (ambos strings; campos extras são ignorados) e usa a mesma operação de compra da vitrine, no canal `partner` [R06, R07, R09]. A ordem dos erros é fixa: chave, depois corpo (vazio, JSON inválido, campo ausente ou não string, e-mail mal formado, cartão sem 16 dígitos), depois evento (inexistente, id malformado, rascunho ou cancelado), depois vaga. A resposta não espera o gateway.
+- A consulta aceita ingresso de qualquer canal; `checkedIn` é `true` quando o ingresso tem check-in registrado.
+- Falha inesperada responde `500 {"error":"internal_error"}`. Os logs (`component: "partner"`) nunca contêm a chave, o cartão nem o e-mail.
+
+```bash
+KEY=catraca-partner-dev-key
+curl -s "$API/api/partner/events" -H "X-Api-Key: $KEY"
+curl -s -X POST "$API/api/partner/events/evt_…/purchases" -H "X-Api-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"buyerEmail":"ana@example.com","cardNumber":"4000000000000001"}'
+curl -s "$API/api/partner/tickets/tkt_…" -H "X-Api-Key: $KEY"
+
+# Rajada concorrente (R07): em evento novo com lotação 5, a saída é exatamente "5 202" e "25 409"
+seq 30 | xargs -P 30 -I{} curl -s -o /dev/null -w "%{http_code}\n" -X POST "$API/api/partner/events/evt_…/purchases" \
+  -H "X-Api-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"buyerEmail":"carga{}@example.com","cardNumber":"4000000000000001"}' | sort | uniq -c
+```
+
+A mesma prova roda no Jest em `__tests__/app/api/partner/events/[eventId]/purchases/concurrency.int.test.ts`: duas rodadas de 30 compras simultâneas pela rota, cada uma em evento novo de lotação 5.
+
 ## Configuração
 
 Validada no boot por `src/config/env.ts` (zod); um valor inválido derruba a subida com a variável e o valor recebido na mensagem.
