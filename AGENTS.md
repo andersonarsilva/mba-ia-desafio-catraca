@@ -17,6 +17,7 @@ Catraca vende ingressos para eventos pequenos. O brief da fundadora, com as regr
 | Rastreabilidade | `node scripts/check-traceability.mjs [--strict]` | PRD ↔ R01–R13 ↔ critérios cross-feature ↔ contratos |
 | Estado | `node scripts/check-state.mjs [--final]` | `docs/prd_progress.json` bate com os relatórios |
 | Imutabilidade | `./scripts/check-reports-immutable.sh` | Cada `eval-report-*.md` aparece em um único commit |
+| CLI de diagnóstico | `./scripts/catraca.sh <purchase\|seats\|ticket> …` | Executa a compra real dentro do container `app` e imprime uma linha JSON (ver `README.md`) |
 
 - Não rode servidores de desenvolvimento direto no host; use `./scripts/up.sh`.
 - Banco de desenvolvimento sem porta no host: `docker compose exec db psql -U catraca -d catraca` (em branch `feat/F<NN>-*`, rode antes `source scripts/lib/resolve-env.sh` para o Compose achar o projeto).
@@ -45,6 +46,7 @@ Catraca vende ingressos para eventos pequenos. O brief da fundadora, com as regr
 - **Testes**: Jest (ts-jest), com pastas `__tests__/` espelhando `src/`. **Sempre `--maxWorkers=1`.** Teste de integração usa Postgres real em container; nunca chame serviço externo.
 - **Concorrência (R07)**: toda compra trava a linha do evento (`SELECT … FOR UPDATE`) e conta as vagas ocupadas na mesma transação. Nunca valide a lotação fora da transação.
 - **Gateway (R06/R08/R11)**: a transição de status do ingresso é sempre condicional (`WHERE status = 'pending'`). A resposta tardia do gateway nunca altera um ingresso cancelado ou estornado.
+- **Compra e gateway (F04)**: toda compra passa por `purchaseTicket` (`src/server/tickets/purchase.ts`); toda transição de ingresso pendente passa por `src/server/tickets/transitions.ts`. O gateway simulado grava a resposta agendada em `payment_attempts` (só os 4 últimos dígitos do cartão; nunca grave nem logue o número completo) e o worker iniciado em `src/instrumentation.ts` a aplica, inclusive depois de um reinício.
 - **Receita (R12)**: só ingressos `confirmed`, com o `price_cents` gravado no momento da compra.
 - **Acesso (R13)**: toda consulta da área de organizador filtra por `organizer_id` da sessão; evento de outro organizador responde como inexistente.
 - **API de parceiros**: o contrato é fixo (ver `docs/brief.md`); não mude campos, status HTTP ou códigos de erro.

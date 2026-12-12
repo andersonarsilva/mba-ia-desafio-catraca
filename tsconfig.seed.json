@@ -9,5 +9,5 @@
     "rootDir": ".",
     "plugins": []
   },
-  "include": ["prisma/seed.ts"]
+  "include": ["prisma/seed.ts", "src/cli/catraca.ts"]
 }
