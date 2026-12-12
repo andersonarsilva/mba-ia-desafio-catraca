@@ -8,17 +8,19 @@ Catraca vende ingressos para eventos pequenos. O brief da fundadora, com as regr
 
 | Ação | Comando | O que garante |
 |---|---|---|
-| Subir | `./scripts/up.sh` | Sobe tudo em Docker a partir de um clone limpo, com migrations e seed; espera o health ficar verde |
-| Derrubar | `./scripts/down.sh` | Encerra tudo que a subida iniciou (containers e portas) |
-| Gates | `./scripts/gates.sh` | Lint, typecheck, testes (Jest, `--maxWorkers=1`) e checagens de artefatos |
+| Subir | `./scripts/up.sh` | Sobe tudo em Docker a partir de um clone limpo, com migrations e seed; espera o health ficar verde e imprime `$WEB`/`$API` |
+| Derrubar | `./scripts/down.sh` | Encerra tudo que a subida iniciou (containers e portas); `--clean` também apaga o banco |
+| Seed | `./scripts/seed.sh` | Reexecuta a seed idempotente dentro do container `app` em execução |
+| Gates | `./scripts/gates.sh` | Lint, typecheck, testes (Jest, `--maxWorkers=1`, com `db-test` efêmero) e checagens de artefatos |
+| Gates finais | `./scripts/gates.sh --final` | Igual aos gates, com rastreabilidade `--strict` e estado `--final` |
 | Avaliar feature | `./scripts/evaluate.sh docs/F<ID>-<slug>` | Avaliação independente em sessão nova do Codex; commita só o relatório |
 | Rastreabilidade | `node scripts/check-traceability.mjs [--strict]` | PRD ↔ R01–R13 ↔ critérios cross-feature ↔ contratos |
 | Estado | `node scripts/check-state.mjs [--final]` | `docs/prd_progress.json` bate com os relatórios |
 | Imutabilidade | `./scripts/check-reports-immutable.sh` | Cada `eval-report-*.md` aparece em um único commit |
 
-> `up.sh`, `down.sh` e `gates.sh` são entregues pela F01. Até lá, apenas os scripts de checagem existem.
-
 - Não rode servidores de desenvolvimento direto no host; use `./scripts/up.sh`.
+- Banco de desenvolvimento sem porta no host: `docker compose exec db psql -U catraca -d catraca` (em branch `feat/F<NN>-*`, rode antes `source scripts/lib/resolve-env.sh` para o Compose achar o projeto).
+- Portas e nome do projeto Compose vêm de `scripts/lib/resolve-env.sh`: `3000`/`5433`/`catraca` por padrão; nas branches `feat/F<NN>-*`, `3000+10·NN`/`5433+10·NN`/`catraca-f<nn>`. Credenciais e chave de parceiro de desenvolvimento estão no `README.md`.
 - Gateway de pagamento: o modo padrão é **simulado** e não precisa de chave. `GATEWAY_DELAY_SCALE` (default `1`) só pode ser reduzido em testes.
 
 ## Fluxo de trabalho (SDD + harness)
