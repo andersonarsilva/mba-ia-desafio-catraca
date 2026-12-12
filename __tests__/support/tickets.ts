@@ -1,8 +1,13 @@
-import type { TicketStatus } from "@prisma/client";
+import type { SalesChannel, TicketStatus } from "@prisma/client";
 import { getDb } from "@/server/db";
 import { generateTicketCode, generateTicketId } from "@/server/tickets/ids";
 
-export async function seedTicket(eventId: string, status: TicketStatus = "pending", priceCents = 10000) {
+interface SeedTicketOptions {
+  checkedInAt?: Date;
+  channel?: SalesChannel;
+}
+
+export async function seedTicket(eventId: string, status: TicketStatus = "pending", priceCents = 10000, options: SeedTicketOptions = {}) {
   return getDb().ticket.create({
     data: {
       id: generateTicketId(),
@@ -10,8 +15,9 @@ export async function seedTicket(eventId: string, status: TicketStatus = "pendin
       eventId,
       status,
       priceCents,
-      channel: "partner",
+      channel: options.channel ?? "partner",
       buyerEmail: "ana@example.com",
+      checkedInAt: options.checkedInAt ?? null,
     },
   });
 }
