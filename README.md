@@ -67,6 +67,30 @@ curl -i -X POST "$WEB/api/auth/login" -H "Origin: $WEB" \
   --data-urlencode email=org.a@catraca.dev --data-urlencode password=catraca123
 ```
 
+## Eventos do organizador
+
+| Endereço | O que faz |
+|---|---|
+| `/organizer` | "Meus eventos": só os eventos do organizador logado, por data de início, com status e link "Gerenciar" |
+| `/organizer/events/new` | formulário de criação; o evento nasce em rascunho |
+| `/organizer/events/{id}` | gestão: dados, "À venda: Sim/Não", edição, botão "Publicar" (só em rascunho) e as seções Check-in, Cancelamento e Painel |
+
+Fluxo: criar (rascunho) → publicar (fica à venda) → editar a qualquer momento, inclusive o preço de um evento publicado, que passa a valer para as próximas compras [R03]. A data e hora de início é lida no fuso `APP_TIMEZONE` e precisa estar no futuro; a lotação é um inteiro de 1 a 100.000; o preço aceita `100`, `100,00` ou `100.00` e precisa ser maior que zero.
+
+Evento de outro organizador, inexistente ou com id mal formado responde `404` "Evento não encontrado", na página e nas rotas [R13].
+
+| Rota (`POST`, formulário) | Sucesso | Erro |
+|---|---|---|
+| `/api/organizer/events` | `303` para `/organizer/events/evt_…` | `303` para `/organizer/events/new` com os erros por campo |
+| `/api/organizer/events/{id}` | `303` para a gestão | `303` para a gestão com os erros; `404` se não for do organizador |
+| `/api/organizer/events/{id}/publish` | `303` para a gestão | `303` com "Só é possível publicar um rascunho"; `404` se não for do organizador |
+
+```bash
+curl -i -X POST "$WEB/api/organizer/events" -H "Origin: $WEB" -b "catraca_session=<token>" \
+  --data-urlencode "name=Show" --data-urlencode startsAt=2027-03-10T20:00 \
+  --data-urlencode venue=Teatro --data-urlencode capacity=50 --data-urlencode price=100,00
+```
+
 ## Configuração
 
 Validada no boot por `src/config/env.ts` (zod); um valor inválido derruba a subida com a variável e o valor recebido na mensagem.

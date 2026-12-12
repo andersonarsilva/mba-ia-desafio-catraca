@@ -28,7 +28,20 @@ describe("proxy", () => {
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 
-  it("only hands the flash to the form pages", () => {
+  it.each(["/organizer/events/new", "/organizer/events/evt_abcdefghijklmnopqrst"])("hands the flash to the event page %s", (path) => {
+    const response = proxy(requestTo(path, { cookie: "catraca_flash=abc" }));
+
+    expect(forwarded(response, "x-catraca-flash")).toBe("abc");
+    expect(response.headers.getSetCookie()).toEqual([`catraca_flash=; Path=${path}; Max-Age=0; HttpOnly; SameSite=Lax`]);
+  });
+
+  it.each(["/organizer", "/organizer/events", "/organizer/events/evt_x/outra"])("only hands the flash to the form pages (%s)", (path) => {
+    const response = proxy(requestTo(path, { cookie: "catraca_flash=abc" }));
+
+    expect(forwarded(response, "x-catraca-flash")).toBeNull();
+  });
+
+  it("does not hand the flash to the organizer home", () => {
     const response = proxy(requestTo("/organizer", { cookie: "catraca_flash=abc" }));
 
     expect(forwarded(response, "x-catraca-flash")).toBeNull();
