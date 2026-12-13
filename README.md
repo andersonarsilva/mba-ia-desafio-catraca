@@ -309,7 +309,7 @@ Cada feature tem uma pasta com `spec.md`, `plan.md`, `contract.md`, os relatóri
 
 ### Branches e PRs
 
-A `develop` é a branch de integração: todo PR de feature tem `develop` como base e é mergeado com merge commit, preservando a lista de commits. A `main` recebe tudo pelo PR final `develop → main`.
+A `develop` é a branch de integração: todo PR de feature tem `develop` como base e é mergeado com merge commit, preservando a lista de commits. A `main` recebe tudo pelo PR final `develop → main` ([#11](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/11)).
 
 ### Wave paralela
 
