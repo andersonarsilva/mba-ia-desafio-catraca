@@ -4,7 +4,7 @@ Venda de ingressos para eventos pequenos. As regras de negócio (R01–R13) est�
 
 ## Pré-requisitos
 
-Docker com Docker Compose v2, Git e Node.js 22 LTS. Nenhum arquivo `.env` e nenhuma chave de pagamento são necessários: um clone limpo sobe com os defaults embutidos.
+Docker com Docker Compose v2, Git e Node.js LTS (22 ou mais recente). Nenhum arquivo `.env` e nenhuma chave de pagamento são necessários: um clone limpo sobe com os defaults embutidos.
 
 ## Como rodar
 
@@ -307,6 +307,10 @@ Cada feature tem uma pasta com `spec.md`, `plan.md`, `contract.md`, os relatóri
 | F08 Cancelamento de evento | [`docs/F08-cancelamento-de-evento/`](docs/F08-cancelamento-de-evento/) | 6 | [#8](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/8) |
 | F09 Painel do evento | [`docs/F09-painel-do-evento/`](docs/F09-painel-do-evento/) | 7 | [#9](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/9) |
 
+### Branches e PRs
+
+A `develop` é a branch de integração: todo PR de feature tem `develop` como base e é mergeado com merge commit, preservando a lista de commits. A `main` recebe tudo pelo PR final `develop → main`.
+
 ### Wave paralela
 
 A wave 5 (F05, F06 e F07) foi implementada ao mesmo tempo: uma worktree e uma branch por feature, a partir da `develop`, cada uma com um time do Claude Code numa janela do tmux (`/implement-and-evaluate-tmux wave 5`). Os três PRs foram mergeados com merge commit, e os conflitos no `README.md` foram resolvidos nas branches (`fix(F05)`/`fix(F07): resolver conflitos de merge com develop`) e reavaliados antes do merge.
@@ -364,3 +368,4 @@ Quem implementa é o Claude Code. Quem avalia é o Codex CLI (modelo `gpt-6-luna
 - **Sessão própria no banco**, em vez de JWT, para que o logout encerre a sessão no servidor. Há guards de papel no servidor em cada layout, página e rota, e toda consulta da área do organizador filtra por `organizer_id` (R13).
 - **Seed idempotente**, por `upsert` no e-mail e com senha em `bcryptjs`. Ela roda a cada subida.
 - **Só a porta da aplicação é exposta.** O banco de testes (`db-test`) existe apenas durante os gates.
+- **Débito conhecido de dependências:** `npm audit` aponta um ReDoS (GHSA-7589-6fvf-x4pw) no `effect`, dependência transitiva de `@prisma/config`. Ele é usado só pela CLI do Prisma ao ler a configuração, e nenhuma entrada de usuário chega a ele. A correção exige migrar para o Prisma 7, uma mudança incompatível, e fica para depois da entrega.
