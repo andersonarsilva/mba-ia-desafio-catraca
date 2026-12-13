@@ -6,15 +6,16 @@ import { readFormFlash } from "@/server/auth/read-flash";
 import { EventForm } from "@/app/organizer/_components/event-form";
 import { CancelSection } from "./_components/cancel-section";
 import { CheckInSection } from "./_components/checkin-section";
+import { DashboardSection } from "./_components/dashboard-section";
 import { EVENT_STATUS_LABELS, formatEventDateTime, formatPriceCents, formatPriceInput } from "@/server/events/labels";
 import { utcToLocalDateTime } from "@/server/events/local-datetime";
 import { isEventOnSale } from "@/server/events/on-sale";
 import { findOwnedEvent } from "@/server/events/repository";
+import { getEventDashboard } from "@/server/dashboard/event-dashboard";
+import { toDashboardMetrics } from "@/server/dashboard/metrics";
 import type { EventFormValues } from "@/server/events/validation";
 
 export const metadata: Metadata = { title: "Gerenciar evento — Catraca" };
-
-const RESERVED_SECTIONS = [{ id: "painel", title: "Painel" }] as const;
 
 interface ManageEventPageProps {
   params: Promise<{ id: string }>;
@@ -27,6 +28,8 @@ export default async function ManageEventPage({ params, searchParams }: ManageEv
   const organizer = await requireRole("organizer", `/organizer/events/${encodeURIComponent(id)}`);
   const event = await findOwnedEvent(organizer.id, id);
   if (!event) notFound();
+  const dashboard = await getEventDashboard(organizer.id, event.id);
+  if (!dashboard) notFound();
 
   const timeZone = getEnv().APP_TIMEZONE;
   const flash = await readFormFlash();
@@ -89,12 +92,7 @@ export default async function ManageEventPage({ params, searchParams }: ManageEv
 
       <CancelSection event={event} confirming={cancelar === "1"} timeZone={timeZone} error={flash.errors.cancel} />
 
-      {RESERVED_SECTIONS.map((section) => (
-        <section key={section.id} id={section.id} aria-labelledby={`${section.id}-titulo`}>
-          <h2 id={`${section.id}-titulo`}>{section.title}</h2>
-          <p className="empty-state">Ainda não disponível</p>
-        </section>
-      ))}
+      <DashboardSection metrics={toDashboardMetrics(dashboard)} />
     </main>
   );
 }

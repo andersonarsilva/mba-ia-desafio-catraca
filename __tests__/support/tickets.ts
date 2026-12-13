@@ -5,6 +5,7 @@ import { generateTicketCode, generateTicketId } from "@/server/tickets/ids";
 interface SeedTicketOptions {
   checkedInAt?: Date;
   channel?: SalesChannel;
+  buyerUserId?: string;
 }
 
 export async function seedTicket(eventId: string, status: TicketStatus = "pending", priceCents = 10000, options: SeedTicketOptions = {}) {
@@ -16,6 +17,7 @@ export async function seedTicket(eventId: string, status: TicketStatus = "pendin
       status,
       priceCents,
       channel: options.channel ?? "partner",
+      buyerUserId: options.buyerUserId ?? null,
       buyerEmail: "ana@example.com",
       checkedInAt: options.checkedInAt ?? null,
     },

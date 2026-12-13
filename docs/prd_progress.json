@@ -138,13 +138,13 @@
         "F07",
         "F08"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-12-12T16:55:45Z",
-      "completed_at": null
+      "report_path": "docs/F09-painel-do-evento/eval-report-2026-12-13T10-38-11Z.md",
+      "started_at": "2026-12-12T23:40:48Z",
+      "updated_at": "2026-12-13T10:50:47Z",
+      "completed_at": "2026-12-13T10:50:47Z"
     }
   }
 }
