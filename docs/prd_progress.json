@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "prd_path": "docs/PRD.md",
+  "generated_at": "2026-12-12T16:55:45Z",
+  "features": {
+    "F01": {
+      "name": "Fundação e harness",
+      "priority": 1,
+      "wave": 1,
+      "dependencies": [],
+      "status": "done",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F01-fundacao-e-harness/eval-report-2026-12-12T17-33-57Z.md",
+      "started_at": "2026-12-12T17:02:03Z",
+      "updated_at": "2026-12-12T17:36:09Z",
+      "completed_at": "2026-12-12T17:36:09Z"
+    },
+    "F02": {
+      "name": "Contas e acesso",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "done",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F02-contas-e-acesso/eval-report-2026-12-12T18-03-45Z.md",
+      "started_at": "2026-12-12T17:53:26Z",
+      "updated_at": "2026-12-12T18:15:31Z",
+      "completed_at": "2026-12-12T18:15:31Z"
+    },
+    "F03": {
+      "name": "Eventos do organizador",
+      "priority": 1,
+      "wave": 3,
+      "dependencies": [
+        "F02"
+      ],
+      "status": "done",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F03-eventos-do-organizador/eval-report-2026-12-12T18-37-40Z.md",
+      "started_at": "2026-12-12T18:20:32Z",
+      "updated_at": "2026-12-12T18:46:20.898Z",
+      "completed_at": "2026-12-12T18:46:20.898Z"
+    },
+    "F04": {
+      "name": "Motor de compra e gateway simulado",
+      "priority": 1,
+      "wave": 4,
+      "dependencies": [
+        "F03"
+      ],
+      "status": "done",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F04-motor-de-compra-e-gateway-simulado/eval-report-2026-12-12T19-01-41Z.md",
+      "started_at": "2026-12-12T18:48:12Z",
+      "updated_at": "2026-12-12T19:19:35.141Z",
+      "completed_at": "2026-12-12T19:19:35.141Z"
+    },
+    "F05": {
+      "name": "Vitrine e Meus ingressos",
+      "priority": 1,
+      "wave": 5,
+      "dependencies": [
+        "F02",
+        "F03",
+        "F04"
+      ],
+      "status": "done",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F05-vitrine-e-meus-ingressos/eval-report-2026-12-12T21-15-06Z.md",
+      "started_at": "2026-12-12T19:22:25Z",
+      "updated_at": "2026-12-12T21:28:37.716Z",
+      "completed_at": "2026-12-12T21:28:37.716Z"
+    },
+    "F06": {
+      "name": "API de parceiros",
+      "priority": 1,
+      "wave": 5,
+      "dependencies": [
+        "F03",
+        "F04"
+      ],
+      "status": "done",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F06-api-de-parceiros/eval-report-2026-12-12T19-36-07Z.md",
+      "started_at": "2026-12-12T19:22:21Z",
+      "updated_at": "2026-12-12T19:38:09Z",
+      "completed_at": "2026-12-12T19:38:09Z"
+    },
+    "F07": {
+      "name": "Check-in",
+      "priority": 1,
+      "wave": 5,
+      "dependencies": [
+        "F03",
+        "F04"
+      ],
+      "status": "done",
+      "cycles": 1,
+      "failure_reason": null,
+      "report_path": "docs/F07-check-in/eval-report-2026-12-12T21-37-04Z.md",
+      "started_at": "2026-12-12T19:22:07Z",
+      "updated_at": "2026-12-12T21:49:42Z",
+      "completed_at": "2026-12-12T21:49:42Z"
+    },
+    "F08": {
+      "name": "Cancelamento de evento",
+      "priority": 1,
+      "wave": 6,
+      "dependencies": [
+        "F03",
+        "F04",
+        "F05",
+        "F06"
+      ],
+      "status": "done",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F08-cancelamento-de-evento/eval-report-2026-12-12T23-31-00Z.md",
+      "started_at": "2026-12-12T21:52:23Z",
+      "updated_at": "2026-12-12T23:36:00Z",
+      "completed_at": "2026-12-12T23:36:00Z"
+    },
+    "F09": {
+      "name": "Painel do evento",
+      "priority": 1,
+      "wave": 7,
+      "dependencies": [
+        "F04",
+        "F06",
+        "F07",
+        "F08"
+      ],
+      "status": "done",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F09-painel-do-evento/eval-report-2026-12-13T10-38-11Z.md",
+      "started_at": "2026-12-12T23:40:48Z",
+      "updated_at": "2026-12-13T10:50:47Z",
+      "completed_at": "2026-12-13T10:50:47Z"
+    }
+  }
+}
