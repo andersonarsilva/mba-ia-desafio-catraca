@@ -269,26 +269,98 @@ Validada no boot por `src/config/env.ts` (zod); um valor inválido derruba a sub
 
 Jest com ts-jest, sempre com `--maxWorkers=1`. Testes em `__tests__/` espelhando `src/`: `*.test.ts` (projeto `unit`) e `*.int.test.ts` (projeto `integration`, contra o Postgres efêmero `db-test`). Fakes nomeados ficam em `__tests__/fakes/` e fixtures em `tests/fixtures/`. Use `./scripts/gates.sh`, que sobe e derruba o `db-test` sozinho.
 
+## Fluxo do avaliador automatizado
+
+`scripts/flow.mjs` executa por HTTP os passos 2 a 16 do [Fluxo do avaliador](docs/brief.md), com o produto no ar. Ele usa as contas da seed, cria eventos com nomes únicos a cada execução e respeita as janelas de 5, 10, 30 e 45 segundos do gateway simulado. Cada verificação imprime `PASS` ou `FAIL`, e a saída é diferente de zero se alguma falhar.
+
+```bash
+./scripts/up.sh
+node scripts/flow.mjs                                # passos 2–16 (≈ 2 min), rajada do passo 15 em E4 e E5
+node scripts/flow.mjs --burst-only --burst-rounds 10 # só a rajada R07, em 10 eventos novos
+```
+
+`WEB`, `API` e `KEY` podem ser sobrescritos por variável de ambiente. Os passos 1 (clone limpo e subida), 17 (gates, derrubar e subir de novo) e 18 (artefatos) são feitos com os comandos de [Como rodar](#como-rodar) e o [Mapa dos artefatos](#mapa-dos-artefatos).
+
 ## Mapa dos artefatos
 
 | Artefato | Caminho |
 |---|---|
-| Porta de entrada dos agentes | `AGENTS.md` |
-| Brief (regras R01–R13) | `docs/brief.md` |
-| PRD | `docs/PRD.md` |
-| Estado do projeto | `docs/prd_progress.json` |
-| Spec, plano e contrato de cada feature | `docs/F<ID>-<slug>/{spec,plan,contract}.md` |
-| Relatórios de avaliação | `docs/F<ID>-<slug>/eval-report-<ts>.md` |
-| Scripts de harness | `scripts/` |
+| Porta de entrada dos agentes | [`AGENTS.md`](AGENTS.md) (o `CLAUDE.md` aponta para ele) |
+| Brief (regras R01–R13) | [`docs/brief.md`](docs/brief.md) |
+| PRD (features, Consumes/Provides, grafo, waves, critérios `AC-*`/`XF-*`, fora de escopo) | [`docs/PRD.md`](docs/PRD.md) |
+| Estado do projeto (status e relatório mais recente de cada feature) | [`docs/prd_progress.json`](docs/prd_progress.json) |
+| Skills do processo (PRD, spec, implementação, avaliação, correção, orquestração) | `.claude/skills/`, espelhadas em `.agents/skills/` para o Codex |
+| Scripts de harness | `scripts/` (`up.sh`, `down.sh`, `seed.sh`, `gates.sh`, `evaluate.sh`, `check-*.mjs`, `flow.mjs`) |
 | CLI de diagnóstico | `src/cli/catraca.ts`, `scripts/catraca.sh` |
 
-## Decisões (esboço)
+Cada feature tem uma pasta com `spec.md`, `plan.md`, `contract.md`, os relatórios `eval-report-<ts>.md` (com `eval-screenshots-<ts>/` quando há evidência visual) e o diário `orchestration-<ts>.md` de cada execução do orquestrador:
 
-- **Tudo em Docker Compose**: a aplicação roda o build de produção do Next.js (`output: "standalone"`); o entrypoint aplica as migrations, executa a seed e inicia o servidor, falhando de forma visível em qualquer passo.
-- **Só a porta da aplicação é exposta**; o banco de testes aparece apenas durante os gates.
-- **Seed idempotente** por `upsert` no e-mail, com senha em `bcryptjs` (custo 10).
-- **Sessão própria no banco** em vez de JWT, para que o logout encerre a sessão no servidor; guards no servidor (`requireRole`) em cada layout e página protegidos.
-- **Configuração em um único ponto** (`src/config/env.ts`), com defaults de desenvolvimento.
-- **Gateway simulado por padrão**, sem chave ou variável de pagamento.
-- **Lotação sob concorrência**: trava da linha do evento (`FOR UPDATE`) e contagem na mesma transação, em vez de contador desnormalizado ou `SERIALIZABLE` com retry; o teste `purchase-concurrency.int.test.ts` faz 10 rodadas de 30 compras simultâneas em lotação 5, com pool de 30 conexões.
-- **Respostas do gateway persistidas** em `payment_attempts`, processadas por worker em processo, para sobreviver a reinícios sem infraestrutura nova.
+| Feature | Pasta | Wave | PR |
+|---|---|---|---|
+| F01 Fundação e harness | [`docs/F01-fundacao-e-harness/`](docs/F01-fundacao-e-harness/) | 1 | [#1](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/1) |
+| F02 Contas e acesso | [`docs/F02-contas-e-acesso/`](docs/F02-contas-e-acesso/) | 2 | [#2](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/2) |
+| F03 Eventos do organizador | [`docs/F03-eventos-do-organizador/`](docs/F03-eventos-do-organizador/) | 3 | [#3](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/3) |
+| F04 Motor de compra e gateway simulado | [`docs/F04-motor-de-compra-e-gateway-simulado/`](docs/F04-motor-de-compra-e-gateway-simulado/) | 4 | [#4](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/4) |
+| F05 Vitrine e Meus ingressos | [`docs/F05-vitrine-e-meus-ingressos/`](docs/F05-vitrine-e-meus-ingressos/) | 5 (paralela) | [#6](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/6) |
+| F06 API de parceiros | [`docs/F06-api-de-parceiros/`](docs/F06-api-de-parceiros/) | 5 (paralela) | [#5](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/5) |
+| F07 Check-in | [`docs/F07-check-in/`](docs/F07-check-in/) | 5 (paralela) | [#7](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/7) |
+| F08 Cancelamento de evento | [`docs/F08-cancelamento-de-evento/`](docs/F08-cancelamento-de-evento/) | 6 | [#8](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/8) |
+| F09 Painel do evento | [`docs/F09-painel-do-evento/`](docs/F09-painel-do-evento/) | 7 | [#9](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/9) |
+
+### Wave paralela
+
+A wave 5 (F05, F06 e F07) foi implementada ao mesmo tempo: uma worktree e uma branch por feature, a partir da `develop`, cada uma com um time do Claude Code numa janela do tmux (`/implement-and-evaluate-tmux wave 5`). Os três PRs foram mergeados com merge commit, e os conflitos no `README.md` foram resolvidos nas branches (`fix(F05)`/`fix(F07): resolver conflitos de merge com develop`) e reavaliados antes do merge.
+
+| PR | Primeiro commit | Último commit |
+|---|---|---|
+| [#5 F06 API de parceiros](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/5) | 2026-12-12 19:21:43Z | 2026-12-12 19:38:51Z |
+| [#6 F05 Vitrine e Meus ingressos](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/6) | 2026-12-12 19:21:43Z | 2026-12-12 21:29:59Z |
+| [#7 F07 Check-in](https://github.com/andersonarsilva/mba-ia-desafio-catraca/pull/7) | 2026-12-12 19:21:43Z | 2026-12-12 21:51:04Z |
+
+O primeiro commit de cada PR é anterior ao último commit dos outros dois. Um relatório nunca alterado aparece em um único commit: `git log --format="%h %ad" --date=iso -- <relatório>` (verificado para todos por `./scripts/check-reports-immutable.sh`).
+
+## Decisões
+
+### Stack
+
+Next.js (App Router) + TypeScript `strict` + Prisma + PostgreSQL, tudo em Docker Compose.
+- **Uma origem só:** um único processo Node serve a vitrine, a área do organizador e a API de parceiros. A máquina do avaliador só precisa de Docker, Git e Node LTS.
+- **Formulários server-side:** são formulários HTML com POST e redirect 303, e as mensagens de erro vão num cookie de flash. Assim cada regra fica verificável com `curl` e não depende de JavaScript no cliente.
+- **Banco:** PostgreSQL, por oferecer trava de linha e transações fortes para R07.
+- **Prisma:** migrations versionadas e tipos gerados. O SQL cru fica só nos pontos críticos (trava, contagem e agregação do painel).
+- **Imagem e configuração:** a imagem usa o build `standalone` do Next.js. A configuração é validada no boot com zod.
+
+### R07 sob concorrência
+
+Toda compra, pela vitrine ou pela API, passa por `purchaseTicket` (`src/server/tickets/purchase.ts`). Ela abre uma transação e trava a linha do evento com `SELECT … FOR UPDATE`. Ainda dentro da mesma transação, conta os ingressos `pending` e `confirmed` e só então insere o novo ingresso.
+- **Serialização:** compras concorrentes no mesmo evento esperam a trava e veem a contagem já atualizada. Eventos diferentes não se bloqueiam entre si.
+- **Por que não outras saídas:** descartei contador desnormalizado (pode divergir) e `SERIALIZABLE` com retry (gera erros de serialização sob rajada).
+
+Como a garantia foi provada:
+- **Teste de integração:** `__tests__/server/tickets/purchase-concurrency.int.test.ts` faz 10 rodadas de 30 compras simultâneas em lotação 5, contra Postgres real e com pool de 30 conexões.
+- **Avaliação independente:** a F04 e a F06 rodaram a rajada do brief.
+- **Fluxo completo:** `scripts/flow.mjs --burst-only --burst-rounds 10` e o `xargs`/`curl` literal do passo 15 deram exatamente 5×202 e 25×409 nas 10 rodadas, cada uma em evento novo.
+
+### Resposta assíncrona do gateway
+
+O gateway simulado não responde dentro da requisição de compra.
+- **Agendamento:** na compra, ele sorteia o atraso conforme o final do cartão e grava a resposta futura em `payment_attempts`: resultado, `respond_at` e só os 4 últimos dígitos do cartão.
+- **Worker:** iniciado em `src/instrumentation.ts`, verifica a cada 500 ms as respostas vencidas, com `FOR UPDATE SKIP LOCKED`, e as aplica por `src/server/tickets/transitions.ts`.
+- **Transição condicional:** a mudança de status só acontece `WHERE status = 'pending'`. Uma resposta tardia não mexe em ingresso cancelado ou estornado (R11), e reaplicar a mesma resposta não tem efeito.
+- **Reinício:** como o agendamento fica no banco, uma resposta pendente sobrevive ao reinício do container e é aplicada na subida seguinte.
+- **Testes:** `GATEWAY_DELAY_SCALE` só reduz os atrasos nos testes. O modo padrão segue a tabela do brief.
+
+### Avaliação isolada do implementador
+
+Quem implementa é o Claude Code. Quem avalia é o Codex CLI (modelo `gpt-6-luna`, raciocínio `medium`), numa sessão nova e de contexto vazio, iniciada só por `./scripts/evaluate.sh docs/F<ID>-<slug>`.
+- **Escopo do avaliador:** ele recebe apenas o contrato e o repositório no commit avaliado. Sobe o ambiente efêmero da branch (`down.sh --clean` e `up.sh`) e exercita cada item com `curl`, SQL e `playwright-cli`.
+- **Relatório:** registra a data, o commit, a ferramenta, o modelo, a sessão e o veredito de cada item, com evidência.
+- **Controle do wrapper:** rejeita qualquer alteração fora do relatório, dos screenshots e de `docs/prd_progress.json`. Commita o relatório sozinho (`test(F<ID>): registrar avaliação …`) e nunca o reescreve.
+- **Reprovação:** um item reprovado volta para correção pelo `fix-runner` e gera nova avaliação, até o relatório mais recente aprovar tudo.
+- **Checagens:** `check-reports-immutable.sh` garante que cada relatório aparece em um único commit, e `check-state.mjs --final` confere que o arquivo de estado bate com os relatórios.
+
+### Outras decisões
+
+- **Sessão própria no banco**, em vez de JWT, para que o logout encerre a sessão no servidor. Há guards de papel no servidor em cada layout, página e rota, e toda consulta da área do organizador filtra por `organizer_id` (R13).
+- **Seed idempotente**, por `upsert` no e-mail e com senha em `bcryptjs`. Ela roda a cada subida.
+- **Só a porta da aplicação é exposta.** O banco de testes (`db-test`) existe apenas durante os gates.
